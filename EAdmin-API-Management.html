@@ -1,0 +1,1095 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>eAdmin · API 管理</title>
+<style>
+  :root{
+    --bg:#f5f7fb;
+    --panel:#ffffff;
+    --border:#e6e8ef;
+    --border-strong:#d6dae4;
+    --primary:#3b6cff;
+    --primary-50:#eef2ff;
+    --primary-100:#dbe5ff;
+    --text:#1f2330;
+    --muted:#6b7280;
+    --muted-2:#9aa1ad;
+    --success:#16a34a;
+    --success-bg:#ecfdf5;
+    --warning-bg:#fff7ed;
+    --warning:#d97706;
+    --danger:#dc2626;
+    --danger-bg:#fef2f2;
+    --code-bg:#f1f3f8;
+    --shadow:0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
+    --sidebar:#1f2937;
+    --sidebar-active:#3b6cff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--text);background:var(--bg);height:100%}
+  button{font:inherit;color:inherit}
+  a{color:var(--primary);text-decoration:none}
+  a:hover{text-decoration:underline}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:#cbd0db;border-radius:4px}
+  ::-webkit-scrollbar-thumb:hover{background:#a3aab8}
+
+  /* 整体布局 */
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:220px;flex:0 0 220px;background:var(--sidebar);color:#cbd5e1;padding:18px 0}
+  .sidebar .logo{padding:0 22px 18px;font-size:18px;font-weight:600;color:#fff;letter-spacing:.5px;border-bottom:1px solid #374151;margin-bottom:8px}
+  .sidebar .group{padding:8px 12px}
+  .sidebar .group-title{font-size:11px;text-transform:uppercase;color:#6b7280;padding:6px 10px}
+  .sidebar a.menu{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:6px;color:#cbd5e1}
+  .sidebar a.menu:hover{background:#374151;color:#fff;text-decoration:none}
+  .sidebar a.menu.active{background:var(--sidebar-active);color:#fff}
+  .sidebar a.menu .ico{display:inline-block;width:18px;text-align:center}
+
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .topbar{height:52px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px}
+  .breadcrumb{color:var(--muted);font-size:13px}
+  .breadcrumb b{color:var(--text);font-weight:500}
+  .top-right{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:13px}
+  .avatar{width:28px;height:28px;border-radius:50%;background:#dbe5ff;color:var(--primary);font-weight:600;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+
+  .content{flex:1;padding:20px 24px;overflow:auto}
+
+  /* 通用面板 */
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow)}
+  .panel + .panel{margin-top:16px}
+  .panel-title{padding:14px 18px;border-bottom:1px solid var(--border);font-weight:600;display:flex;align-items:center;justify-content:space-between}
+  .panel-title h2{margin:0;font-size:15px;font-weight:600;position:relative;padding-left:10px}
+  .panel-title h2::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:3px;border-radius:2px;background:var(--primary)}
+  .panel-body{padding:16px 18px}
+
+  /* 按钮 */
+  .btn{height:34px;padding:0 14px;border:1px solid var(--primary);background:var(--primary);color:#fff;border-radius:6px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.15s}
+  .btn:hover{filter:brightness(1.06)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.secondary{background:#fff;color:var(--text);border-color:var(--border-strong)}
+  .btn.secondary:hover{background:#f7f8fb}
+  .btn.ghost{background:#fff;color:var(--primary)}
+  .btn.danger{background:#fff;color:var(--danger);border-color:#fecaca}
+  .btn.sm{height:28px;padding:0 10px;font-size:12.5px;border-radius:5px}
+
+  /* tab + 工具栏 */
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);padding:0 18px}
+  .tab{padding:12px 14px;cursor:pointer;color:var(--muted);font-size:13.5px;border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tab.active{color:var(--primary);border-color:var(--primary);font-weight:500}
+  .tab .badge{display:inline-block;background:#eef2ff;color:var(--primary);font-size:11px;border-radius:10px;padding:1px 7px;margin-left:6px}
+
+  .toolbar{padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1px solid var(--border)}
+  .batch-bar{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--primary-50);border-bottom:1px solid var(--primary-100);font-size:13px;color:var(--primary)}
+  .batch-bar b{color:var(--primary);font-weight:600;margin:0 2px}
+  .input,.select{height:32px;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:#fff;outline:none;color:var(--text);transition:.15s}
+  .input:focus,.select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-50)}
+  .input::placeholder{color:var(--muted-2)}
+  .input.search{width:280px;padding-left:30px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='11' cy='11' r='8'/><line x1='21' y1='21' x2='16.65' y2='16.65'/></svg>");background-repeat:no-repeat;background-position:8px center}
+  .select{appearance:none;padding-right:26px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 20 20' fill='%236b7280'><path d='M5.5 7.5l4.5 4.5 4.5-4.5z'/></svg>");background-repeat:no-repeat;background-position:right 8px center}
+  .toolbar .spacer{flex:1}
+
+  /* 表格 */
+  table.list{width:100%;border-collapse:collapse;font-size:13.5px}
+  table.list th{font-weight:500;color:var(--muted);text-align:left;padding:10px 12px;background:#fafbff;border-bottom:1px solid var(--border);position:sticky;top:0;font-size:12.5px}
+  table.list td{padding:11px 12px;border-bottom:1px solid #f0f2f7;vertical-align:middle}
+  table.list tr:hover td{background:#fafbff}
+  table.list tr.clickable{cursor:pointer}
+  table.list .api-name{color:var(--primary);font-weight:500}
+  table.list .path{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#334155;background:var(--code-bg);padding:1px 7px;border-radius:5px;display:inline-block;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+  table.list .actions{display:flex;gap:6px;flex-wrap:wrap}
+  .empty{padding:60px 0;text-align:center;color:var(--muted)}
+  .empty .ico{font-size:34px;margin-bottom:8px}
+
+  /* 状态 / 等级 徽标 */
+  .badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;line-height:1.7;border:1px solid transparent;font-weight:500}
+  .b-draft   {background:#f1f5f9;color:#475569;border-color:#e2e8f0}
+  .b-ready   {background:#eef2ff;color:#3b6cff;border-color:#dbe5ff}
+  .b-approval{background:#fff7ed;color:#d97706;border-color:#fed7aa}
+  .b-pub     {background:#ecfdf5;color:#16a34a;border-color:#bbf7d0}
+  .b-rej     {background:#fef2f2;color:#dc2626;border-color:#fecaca}
+  .b-arch    {background:#f1f5f9;color:#94a3b8;border-color:#e2e8f0}
+
+  .agent-out {background:#eff6ff;color:#1d4ed8;border:1px solid #dbeafe}
+  .agent-in  {background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
+
+  .lv-0{background:#f1f5f9;color:#64748b}
+  .lv-1{background:#ecfdf5;color:#16a34a}
+  .lv-2{background:#eff6ff;color:#1d4ed8}
+  .lv-3{background:#fff7ed;color:#d97706}
+  .lv-4{background:#fef2f2;color:#dc2626}
+
+  .pill{display:inline-block;padding:1px 6px;font-size:11.5px;border-radius:4px;background:var(--code-bg);color:#334155;margin-right:3px;font-family:ui-monospace,Menlo,Consolas,monospace}
+
+  /* 分页 */
+  .pagination{display:flex;justify-content:flex-end;align-items:center;gap:6px;padding:12px 18px;border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
+  .pagination .page-btn{min-width:28px;height:28px;padding:0 8px;border:1px solid var(--border);background:#fff;border-radius:5px;cursor:pointer;color:var(--text)}
+  .pagination .page-btn.active{background:var(--primary);border-color:var(--primary);color:#fff}
+  .pagination .page-btn:disabled{opacity:.5;cursor:not-allowed}
+
+  /* 抽屉 (Drawer) */
+  .mask{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;z-index:50;animation:fade .15s}
+  .mask.show{display:block}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .drawer{position:fixed;top:0;right:0;height:100vh;width:920px;max-width:96vw;background:#fff;box-shadow:-12px 0 40px rgba(15,23,42,.2);z-index:51;display:none;flex-direction:column;animation:slidein .18s}
+  .drawer.show{display:flex}
+  @keyframes slidein{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+  .drawer-head{padding:14px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+  .drawer-head .title{font-size:16px;font-weight:600}
+  .drawer-head .close{background:transparent;border:none;font-size:18px;cursor:pointer;color:var(--muted)}
+  .drawer-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .drawer-body{flex:1;overflow:auto;padding:18px 22px;background:var(--bg)}
+  .drawer-foot{padding:12px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;background:#fff}
+
+  /* 详情页内容 */
+  .meta{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+  .meta .item .k{font-size:12px;color:var(--muted);margin-bottom:3px}
+  .meta .item .v{font-size:13.5px;color:var(--text);word-break:break-all}
+  .section{background:#fff;border:1px solid var(--border);border-radius:10px;margin-bottom:14px;overflow:hidden}
+  .section h3{margin:0;padding:12px 16px;font-size:14px;font-weight:600;border-bottom:1px solid var(--border);background:#fafbff;display:flex;align-items:center;gap:8px}
+  .section h3 .num{display:inline-flex;width:18px;height:18px;background:var(--primary-50);color:var(--primary);border-radius:50%;align-items:center;justify-content:center;font-size:11px}
+  .section .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 24px;padding:14px 16px}
+  .section .grid.full{grid-template-columns:1fr}
+  .kv{display:flex;gap:12px}
+  .kv .k{flex:0 0 130px;color:var(--muted);font-size:13px}
+  .kv .v{flex:1;font-size:13.5px;color:var(--text);word-break:break-all}
+  .kv .v code{background:var(--code-bg);padding:1px 6px;border-radius:4px;font-size:12.5px}
+  .kv .v pre{background:var(--code-bg);padding:8px 10px;border-radius:6px;margin:0;white-space:pre-wrap;font-size:12.5px}
+
+  /* 表单 */
+  .form-section{background:#fff;border:1px solid var(--border);border-radius:10px;margin-bottom:14px}
+  .form-section h3{margin:0;padding:12px 16px;font-size:14px;font-weight:600;border-bottom:1px solid var(--border);background:#fafbff}
+  .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 24px;padding:14px 16px}
+  .form-grid .full{grid-column:1 / -1}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .label{font-size:13px;color:var(--text);font-weight:500}
+  .label .req{color:var(--danger);margin-left:2px}
+  .help-text{font-size:12px;color:var(--muted)}
+  .field .input,.field .select,.field textarea{height:36px}
+  .field textarea{height:auto;min-height:80px;padding:8px 10px;font-family:inherit;border:1px solid var(--border);border-radius:6px;outline:none;resize:vertical}
+  .field textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-50)}
+  .radio,.check{display:inline-flex;align-items:center;gap:6px;margin-right:14px;cursor:pointer}
+  .err-msg{color:var(--danger);font-size:12px;display:none}
+  .field.error .input,.field.error .select,.field.error textarea{border-color:var(--danger);box-shadow:0 0 0 3px var(--danger-bg)}
+  .field.error .err-msg{display:block}
+
+  /* 警告条 */
+  .alert{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:6px;margin-bottom:12px;font-size:13.5px;border:1px solid transparent}
+  .alert.success{background:var(--success-bg);border-color:#bbf7d0;color:#166534}
+  .alert.warn{background:var(--warning-bg);border-color:#fed7aa;color:#9a3412}
+  .alert.error{background:var(--danger-bg);border-color:#fecaca;color:#991b1b}
+  .alert .dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px}
+  .alert.success .dot{background:var(--success)}
+  .alert.warn .dot{background:var(--warning)}
+  .alert.error .dot{background:var(--danger)}
+
+  /* 提交流程对话框 */
+  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.45);z-index:60}
+  .modal.show{display:flex}
+  .modal-card{background:#fff;border-radius:12px;width:560px;max-width:92vw;box-shadow:0 20px 50px rgba(15,23,42,.2);overflow:hidden}
+  .modal-head{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-weight:600}
+  .modal-body{padding:18px 20px}
+  .modal-foot{padding:12px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+  .option{border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:10px;cursor:pointer;transition:.15s}
+  .option:hover{border-color:var(--border-strong)}
+  .option.active{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-50)}
+  .option .opt-title{font-weight:600;display:flex;align-items:center;gap:8px}
+  .option .opt-desc{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+
+  /* toast */
+  .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 18px;border-radius:8px;z-index:100;display:none;font-size:13.5px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+  .toast.show{display:block;animation:fade .15s}
+
+  /* 时间线 */
+  .timeline{position:relative;padding-left:18px}
+  .timeline::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:#e2e8f0}
+  .timeline .tli{position:relative;padding:0 0 12px}
+  .timeline .tli::before{content:"";position:absolute;left:-18px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--primary)}
+  .timeline .tli.gray::before{background:#cbd5e1}
+  .timeline .tli .ts{font-size:12px;color:var(--muted);margin-bottom:2px}
+  .timeline .tli .msg{font-size:13px;color:var(--text)}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- 侧边栏 -->
+  <nav class="sidebar">
+    <div class="logo">eAdmin</div>
+    <div class="group">
+      <div class="group-title">运营管理</div>
+      <a class="menu"><span class="ico">📊</span> 数据看板</a>
+      <a class="menu"><span class="ico">🏢</span> 业务系统</a>
+      <a class="menu active"><span class="ico">🔌</span> API 管理</a>
+      <a class="menu"><span class="ico">🤖</span> 智能体管理</a>
+    </div>
+    <div class="group">
+      <div class="group-title">系统</div>
+      <a class="menu"><span class="ico">👥</span> 用户与角色</a>
+      <a class="menu"><span class="ico">⚙️</span> 系统设置</a>
+    </div>
+  </nav>
+
+  <!-- 主区域 -->
+  <div class="main">
+    <div class="topbar">
+      <div class="breadcrumb">运营管理 / <b>API 管理</b></div>
+      <div class="top-right">
+        <span>张三 (zhangsan)</span>
+        <span class="avatar">张</span>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="panel">
+        <!-- 顶部 Tab -->
+        <div class="tabs" id="tabs">
+          <div class="tab active" data-tab="all">全部 <span class="badge" id="cnt-all">0</span></div>
+          <div class="tab" data-tab="mine">我创建的 <span class="badge" id="cnt-mine">0</span></div>
+        </div>
+
+        <!-- 工具栏 -->
+        <div class="toolbar">
+          <input id="search" class="input search" placeholder="搜索 API 名称 / 路径 / 描述 / 业务系统 / 创建人" />
+          <select id="f-agent" class="select"><option value="">全部智能体</option><option>Eclaw外网版</option><option>Eclaw内网版</option></select>
+          <select id="f-system" class="select"><option value="">全部业务系统</option></select>
+          <select id="f-level" class="select">
+            <option value="">全部敏感等级</option>
+            <option value="0">不返回任何数据</option>
+            <option value="1">公开数据</option>
+            <option value="2">其他内部信息</option>
+            <option value="3">内部机密信息</option>
+            <option value="4">内部绝密信息</option>
+          </select>
+          <select id="f-status" class="select">
+            <option value="">全部状态</option>
+            <option value="Draft">草稿</option>
+            <option value="InApproval">审批中</option>
+            <option value="Approved">已通过</option>
+            <option value="Rejected">已驳回</option>
+          </select>
+          <div class="spacer"></div>
+          <button class="btn" id="btn-new">+ 新增 API</button>
+        </div>
+
+        <!-- 批量操作条（选中行时出现） -->
+        <div class="batch-bar" id="batch-bar" style="display:none">
+          <span>已选中 <b id="batch-cnt">0</b> 项</span>
+          <div class="spacer"></div>
+          <button class="btn sm secondary" id="batch-clear">取消选择</button>
+          <button class="btn sm" id="batch-export">📤 批量导出 Excel（OA 附件）</button>
+        </div>
+
+        <!-- 表格 -->
+        <div style="overflow:auto;max-height:calc(100vh - 290px)">
+          <table class="list" id="api-table">
+            <thead><tr>
+              <th style="width:36px"><input type="checkbox" id="sel-all" /></th>
+              <th style="width:50px">#</th>
+              <th>API 名称</th>
+              <th>业务系统</th>
+              <th>智能体</th>
+              <th>API 路径</th>
+              <th>Method</th>
+              <th>敏感等级</th>
+              <th>状态</th>
+              <th>创建人</th>
+              <th>创建时间</th>
+              <th style="width:200px">操作</th>
+            </tr></thead>
+            <tbody id="api-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          共 <b id="total">0</b> 条
+          &nbsp;
+          <button class="page-btn" id="pg-prev">上一页</button>
+          <span id="pg-info">1 / 1</span>
+          <button class="page-btn" id="pg-next">下一页</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 抽屉：详情 / 表单 -->
+<div class="mask" id="mask"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div class="title" id="drawer-title">API 详情</div>
+    <div class="drawer-actions" id="drawer-actions"></div>
+    <button class="close" id="drawer-close">✕</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+  <div class="drawer-foot" id="drawer-foot"></div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ Mock 数据 ============ */
+const SYSTEMS = ['客户中心','合同管理','投顾平台','资管系统','客服坐席','智能投研','理财直销','营销中台','合规风控','数据治理'];
+const A_CLASS = ['总账系统','清算系统','资金账户','风控引擎','客户主数据'];
+const NOW = '2026-04-29 10:25';
+const MOCK = [
+  {
+    id:1, name:'查询客户基本信息', system:'客户中心', agent:'Eclaw外网版',
+    path:'/api/customer/profile/{id}', methods:['GET'], upstream:'https://kfzx.efund.com.cn/customer/v1/profile/{id}',
+    tps:200, level:3, status:'Approved', creator:'张三', created:'2026-04-12 09:11',
+    desc:'根据客户号查询客户基本信息，包含姓名、客户号、风险等级。',
+    publicTo:['否'], acctoken:'是', apiPerm:'是', dataPerm:'是', aClass:'否', aClassList:[], remark:'',
+    routeRules:[{type:'addHeader',k:'X-From',v:'eclaw-out'}],
+    oa:{ no:'OA20260415-1023', node:'已通过', mode:'auto', link:'#'},
+    sync:{ status:'Success', time:'2026-04-13 10:02', remoteId:'gov_8d2a' },
+    check:{ result:'pass', time:'2026-04-13 09:50', items:[{k:'路径合法性',r:'pass'},{k:'TPS 4 的倍数',r:'pass'},{k:'转发地址可达',r:'pass'},{k:'敏感等级一致性',r:'warn',msg:'内部机密+权限控制建议补全说明'}] }
+  },
+  {
+    id:2, name:'查询客户持仓列表', system:'资管系统', agent:'Eclaw外网版',
+    path:'/api/customer/holdings', methods:['GET','POST'], upstream:'https://zg.efund.com.cn/holdings',
+    tps:400, level:3, status:'InApproval', creator:'张三', created:'2026-04-25 14:32',
+    desc:'根据客户号查询全量持仓信息（基金、固收、衍生品）。',
+    publicTo:['是 - 易飞书'], acctoken:'是', apiPerm:'是', dataPerm:'是', aClass:'是', aClassList:['总账系统','客户主数据'], remark:'',
+    routeRules:[{type:'stripPrefix',v:'/api'}],
+    oa:{ no:'OA20260426-2391', node:'合规审核', mode:'auto', link:'#'},
+    sync:{ status:'Success', time:'2026-04-25 16:00', remoteId:'gov_3f12' },
+    check:{ result:'pass', time:'2026-04-25 15:55', items:[] }
+  },
+  {
+    id:3, name:'获取产品净值', system:'投顾平台', agent:'Eclaw外网版',
+    path:'/api/product/nav', methods:['GET'], upstream:'https://tg.efund.com.cn/nav',
+    tps:1000, level:1, status:'Draft', creator:'张三', created:'2026-04-27 11:02',
+    desc:'按产品代码查询近 N 日净值，结果可缓存 5 分钟。',
+    publicTo:['是 - 小程序','是 - APP'], acctoken:'是', apiPerm:'是', dataPerm:'否',
+    dataPermReason:'纯公开净值数据，不涉及客户层数据权限', aClass:'否', aClassList:[], remark:'',
+    routeRules:[],
+    oa:null,
+    sync:{ status:'Success', time:'2026-04-28 09:11', remoteId:'gov_a2b1' },
+    check:{ result:'pass', time:'2026-04-28 09:00', items:[] }
+  },
+  {
+    id:4, name:'查询合同列表（分页）', system:'合同管理', agent:'Eclaw内网版',
+    path:'/api/contract/list', methods:['POST'], upstream:'http://contract.intra/contract/list',
+    tps:100, level:3, status:'Rejected', creator:'李四', created:'2026-04-20 18:20',
+    desc:'分页查询当前用户可见的合同列表。',
+    publicTo:['否'], acctoken:'是', apiPerm:'是', dataPerm:'否',
+    dataPermReason:'存量接口，原系统未实现数据权限',
+    aClass:'否', aClassList:[], remark:'已与合规沟通，下个版本接入数据权限',
+    routeRules:[{type:'addHeader',k:'X-Trace',v:'eclaw'}],
+    oa:{ no:'OA20260422-0987', node:'已驳回', mode:'self', reason:'数据权限缺失，请补充实现计划再提交。', link:'#'},
+    sync:{ status:'Success', time:'2026-04-21 11:30', remoteId:'gov_7733' },
+    check:{ result:'pass', time:'2026-04-21 11:00', items:[] }
+  },
+  {
+    id:5, name:'下载客户对账单 PDF', system:'客服坐席', agent:'Eclaw内网版',
+    path:'/api/statement/download', methods:['GET'], upstream:'http://statement.intra/dl',
+    tps:40, level:4, status:'Approved', creator:'王五', created:'2026-03-18 09:00',
+    desc:'按客户号和日期范围下载 PDF 对账单。',
+    publicTo:['否'], acctoken:'是', apiPerm:'是', dataPerm:'是', aClass:'是', aClassList:['客户主数据'],
+    remark:'',
+    routeRules:[],
+    oa:{ no:'OA20260321-0011', node:'已通过', mode:'auto', link:'#'},
+    sync:{ status:'Success', time:'2026-03-19 10:00', remoteId:'gov_0091' },
+    check:{ result:'pass', time:'2026-03-19 09:55', items:[] }
+  },
+  {
+    id:6, name:'获取行情快照', system:'智能投研', agent:'Eclaw外网版',
+    path:'/api/market/snapshot', methods:['GET'], upstream:'https://market.efund.com.cn/snapshot',
+    tps:2000, level:1, status:'Draft', creator:'张三', created:'2026-04-29 09:50',
+    desc:'获取沪深 A 股行情快照，含五档报价。',
+    publicTo:['是 - 小程序'], acctoken:'是', apiPerm:'否',
+    apiPermReason:'纯公开行情数据，不区分调用方权限',
+    dataPerm:'否', dataPermReason:'公开数据无需数据权限',
+    aClass:'否', aClassList:[], remark:'',
+    routeRules:[],
+    oa:null,
+    sync:null,
+    check:null
+  },
+  {
+    id:7, name:'修改用户偏好设置', system:'营销中台', agent:'Eclaw内网版',
+    path:'/api/user/preference', methods:['PUT'], upstream:'http://mkt.intra/user/pref',
+    tps:80, level:2, status:'Draft', creator:'赵六', created:'2026-04-26 17:33',
+    desc:'修改当前用户的营销偏好（推送类型、频道偏好等）。',
+    publicTo:['否'], acctoken:'是', apiPerm:'是', dataPerm:'是', aClass:'否', aClassList:[], remark:'',
+    routeRules:[{type:'addHeader',k:'X-Tenant',v:'mkt'}],
+    oa:null,
+    sync:{ status:'Success', time:'2026-04-26 18:01', remoteId:'gov_b88c' },
+    check:{ result:'pass', time:'2026-04-26 17:50', items:[] }
+  },
+  {
+    id:8, name:'触发风控扫描', system:'合规风控', agent:'Eclaw内网版',
+    path:'/api/risk/scan', methods:['POST'], upstream:'http://risk.intra/scan',
+    tps:20, level:4, status:'InApproval', creator:'孙七', created:'2026-04-24 10:15',
+    desc:'对指定客户/账户触发一次反洗钱+黑名单扫描。',
+    publicTo:['否'], acctoken:'是', apiPerm:'是', dataPerm:'是', aClass:'是', aClassList:['风控引擎','客户主数据'], remark:'',
+    routeRules:[],
+    oa:{ no:'OA20260425-1107', node:'安全审核', mode:'auto', link:'#'},
+    sync:{ status:'Success', time:'2026-04-24 11:00', remoteId:'gov_99ab' },
+    check:{ result:'pass', time:'2026-04-24 10:50', items:[] }
+  },
+  {
+    id:9, name:'查询基金详情', system:'理财直销', agent:'Eclaw外网版',
+    path:'/api/fund/detail/{code}', methods:['GET'], upstream:'https://zhixiao.efund.com.cn/fund/{code}',
+    tps:800, level:1, status:'Approved', creator:'王五', created:'2026-03-02 08:30',
+    desc:'按基金代码查询基金的详情、近期表现、风险等级。',
+    publicTo:['是 - APP','是 - 小程序'], acctoken:'是', apiPerm:'是', dataPerm:'是', aClass:'否', aClassList:[],
+    remark:'',
+    routeRules:[],
+    oa:{ no:'OA20260305-0044', node:'已通过', mode:'auto', link:'#'},
+    sync:{ status:'Success', time:'2026-03-03 10:00', remoteId:'gov_0c1d' },
+    check:{ result:'pass', time:'2026-03-03 09:50', items:[] }
+  },
+  {
+    id:10, name:'数据治理工单提单', system:'数据治理', agent:'Eclaw内网版',
+    path:'/api/dq/ticket', methods:['POST'], upstream:'http://dq.intra/ticket',
+    tps:8, level:2, status:'Draft', creator:'张三', created:'2026-04-28 16:11',
+    desc:'用户从 eclaw 提交数据治理工单（缺失/错误指标修复）。',
+    publicTo:['否'], acctoken:'否', acctokenReason:'内网调用，依赖网关层鉴权',
+    apiPerm:'是', dataPerm:'是', aClass:'否', aClassList:[], remark:'',
+    routeRules:[],
+    oa:null, sync:null, check:null
+  }
+];
+
+const LEVEL_TXT = ['不返回任何数据','公开数据','其他内部信息','内部机密信息','内部绝密信息'];
+const STATUS_TXT = { Draft:'草稿', InApproval:'审批中', Approved:'已通过', Rejected:'已驳回' };
+const STATUS_CLS = { Draft:'b-draft', InApproval:'b-approval', Approved:'b-pub', Rejected:'b-rej' };
+const STATUS_LIST = ['Draft','InApproval','Approved','Rejected'];
+
+/* ============ State ============ */
+let state = {
+  data: [...MOCK],
+  filter:{ tab:'all', q:'', agent:'', system:'', level:'', status:'' },
+  page:1, pageSize:8,
+  currentUser:'张三',
+  isAdmin:true,            // 演示：当前账号同时具备管理员能力
+  selected:new Set()       // 选中的 API id 集合（跨页保留）
+};
+
+/* ============ DOM Helper ============ */
+const $ = id => document.getElementById(id);
+function el(html){ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstChild; }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1800); }
+
+/* ============ 业务系统下拉 ============ */
+$('f-system').innerHTML = '<option value="">全部业务系统</option>' + SYSTEMS.map(s=>`<option>${s}</option>`).join('');
+
+/* ============ 列表筛选/渲染 ============ */
+function getFiltered(){
+  const f = state.filter;
+  return state.data.filter(it=>{
+    if(f.tab==='mine' && it.creator !== state.currentUser) return false;
+    if(f.q){
+      const q=f.q.toLowerCase();
+      const blob=[it.name,it.path,it.desc,it.system,it.creator].join(' ').toLowerCase();
+      if(!blob.includes(q)) return false;
+    }
+    if(f.agent && it.agent!==f.agent) return false;
+    if(f.system && it.system!==f.system) return false;
+    if(f.level!=='' && String(it.level)!==f.level) return false;
+    if(f.status && it.status!==f.status) return false;
+    return true;
+  });
+}
+function renderList(){
+  const all = getFiltered();
+  $('total').textContent = all.length;
+  $('cnt-all').textContent = state.data.length;
+  $('cnt-mine').textContent = state.data.filter(x=>x.creator===state.currentUser).length;
+
+  const total=all.length, ps=state.pageSize;
+  const pages=Math.max(1, Math.ceil(total/ps));
+  if(state.page>pages) state.page=pages;
+  const list = all.slice((state.page-1)*ps, state.page*ps);
+  $('pg-info').textContent = `${state.page} / ${pages}`;
+  $('pg-prev').disabled = state.page<=1;
+  $('pg-next').disabled = state.page>=pages;
+
+  const tbody = $('api-tbody'); tbody.innerHTML='';
+  if(list.length===0){
+    tbody.innerHTML = `<tr><td colspan="12"><div class="empty"><div class="ico">📭</div>暂无数据</div></td></tr>`;
+    syncBatchBar(); syncSelAll();
+    return;
+  }
+  list.forEach(it=>{
+    const checked = state.selected.has(it.id) ? 'checked' : '';
+    const tr = el(`<tr class="clickable" data-id="${it.id}">
+      <td><input type="checkbox" class="row-sel" data-id="${it.id}" ${checked}/></td>
+      <td>#${it.id}</td>
+      <td><span class="api-name">${it.name}</span></td>
+      <td>${it.system}</td>
+      <td><span class="badge ${it.agent==='Eclaw外网版'?'agent-out':'agent-in'}">${it.agent}</span></td>
+      <td><span class="path" title="${it.path}">${it.path}</span></td>
+      <td>${it.methods.map(m=>`<span class="pill">${m}</span>`).join('')}</td>
+      <td><span class="badge lv-${it.level}">${LEVEL_TXT[it.level]}</span></td>
+      <td><span class="badge ${STATUS_CLS[it.status]}">${STATUS_TXT[it.status]}</span></td>
+      <td>${it.creator}</td>
+      <td>${it.created}</td>
+      <td><div class="actions">
+        <button class="btn sm secondary" data-act="view">查看</button>
+        <button class="btn sm secondary" data-act="edit" ${canEdit(it)?'':'disabled title="无编辑权限"'}>编辑</button>
+        <button class="btn sm secondary" data-act="export">导出 Excel</button>
+      </div></td>
+    </tr>`);
+    tr.addEventListener('click',(ev)=>{
+      // 点 checkbox 不触发详情
+      if(ev.target.classList?.contains('row-sel')) return;
+      const act = ev.target.dataset?.act;
+      if(act==='edit'){ ev.stopPropagation(); openForm(it); return; }
+      if(act==='export'){ ev.stopPropagation(); exportSingle(it); return; }
+      openDetail(it);
+    });
+    tbody.appendChild(tr);
+  });
+  // 行内 checkbox 事件
+  document.querySelectorAll('.row-sel').forEach(cb=>{
+    cb.addEventListener('click', e=>e.stopPropagation());
+    cb.addEventListener('change', e=>{
+      const id = Number(e.target.dataset.id);
+      if(e.target.checked) state.selected.add(id); else state.selected.delete(id);
+      syncBatchBar(); syncSelAll();
+    });
+  });
+  syncBatchBar(); syncSelAll();
+}
+function syncBatchBar(){
+  const n = state.selected.size;
+  const bar = $('batch-bar');
+  if(n>0){ bar.style.display='flex'; $('batch-cnt').textContent=n; }
+  else bar.style.display='none';
+}
+function syncSelAll(){
+  const all = getFiltered();
+  const ids = all.slice((state.page-1)*state.pageSize, state.page*state.pageSize).map(x=>x.id);
+  const cb = $('sel-all');
+  if(!ids.length){ cb.checked=false; cb.indeterminate=false; return; }
+  const sel = ids.filter(id=>state.selected.has(id)).length;
+  cb.checked = sel===ids.length;
+  cb.indeterminate = sel>0 && sel<ids.length;
+}
+function canEdit(it){ return state.isAdmin || it.creator===state.currentUser; }
+// 仅 Draft 状态可全字段编辑；其它状态只能改 名称 / 业务系统 / 描述 / 状态（OA 流程号在改成审批中时必填）
+function isDraftEditable(it){ return it.status==='Draft'; }
+
+/* ============ tab / filter binding ============ */
+$('tabs').addEventListener('click', e=>{
+  const t=e.target.closest('.tab'); if(!t) return;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active'); state.filter.tab=t.dataset.tab; state.page=1; renderList();
+});
+['q','agent','system','level','status'].forEach((k,i)=>{
+  const id={q:'search',agent:'f-agent',system:'f-system',level:'f-level',status:'f-status'}[k];
+  $(id).addEventListener('input', e=>{ state.filter[k]=e.target.value; state.page=1; renderList(); });
+});
+$('pg-prev').onclick=()=>{ state.page--; renderList(); };
+$('pg-next').onclick=()=>{ state.page++; renderList(); };
+$('btn-new').onclick=()=>openForm(null);
+
+// 全选 / 批量
+$('sel-all').addEventListener('change', e=>{
+  const all = getFiltered();
+  const ids = all.slice((state.page-1)*state.pageSize, state.page*state.pageSize).map(x=>x.id);
+  if(e.target.checked) ids.forEach(id=>state.selected.add(id));
+  else ids.forEach(id=>state.selected.delete(id));
+  renderList();
+});
+$('batch-clear').onclick = ()=>{ state.selected.clear(); renderList(); };
+$('batch-export').onclick = ()=>{
+  const list = state.data.filter(x=>state.selected.has(x.id));
+  if(!list.length){ toast('请先勾选 API'); return; }
+  toast(`已生成合并附件：API登记单_批量${list.length}条_20260429.xlsx（演示）`);
+};
+
+/* ============ Drawer 控制 ============ */
+const mask=$('mask'), drawer=$('drawer');
+function openDrawer(){ mask.classList.add('show'); drawer.classList.add('show'); }
+function closeDrawer(){ mask.classList.remove('show'); drawer.classList.remove('show'); }
+mask.addEventListener('click', closeDrawer);
+$('drawer-close').addEventListener('click', closeDrawer);
+
+/* ============ 详情页 ============ */
+function openDetail(it){
+  $('drawer-title').textContent = `${it.name}  ·  #${it.id}`;
+  const actions=[];
+  actions.push(`<button class="btn sm secondary" id="d-edit" ${canEdit(it)?'':'disabled title="无编辑权限"'}>编辑</button>`);
+  actions.push(`<button class="btn sm secondary" id="d-check">规范检测</button>`);
+  actions.push(`<button class="btn sm secondary" id="d-sync" ${it.status==='Approved'||it.status==='InApproval'?'':'disabled title="审批中或已通过的 API 才同步"'}>同步至 AI 治理平台</button>`);
+  actions.push(`<button class="btn sm" id="d-export">📤 导出 Excel (OA 附件)</button>`);
+  $('drawer-actions').innerHTML = actions.join(' ');
+  $('drawer-foot').innerHTML = `<button class="btn secondary" id="d-close-foot">关闭</button>`;
+  $('drawer-foot').firstChild.onclick = closeDrawer;
+
+  $('drawer-body').innerHTML = renderDetail(it);
+  bindDetailActions(it);
+  openDrawer();
+}
+
+function renderDetail(it){
+  const aClassPart = it.aClass==='是'
+    ? `<div class="kv"><div class="k">涉及 A 类系统</div><div class="v">${it.aClassList.map(s=>`<span class="pill">${s}</span>`).join(' ')}</div></div>` : '';
+  const reasons = (k,it)=> it[k+'Reason']?`<div style="color:var(--muted);font-size:12px;margin-top:2px">理由：${it[k+'Reason']}</div>`:'';
+  const rejectAlert = it.status==='Rejected'
+    ? `<div class="alert error"><div class="dot"></div>OA 已驳回${it.oa?.no?`（${it.oa.no}）`:''}${it.oa?.reason?`：${it.oa.reason}`:''}。仅基础字段可编辑（名称 / 业务系统 / 描述 / 状态）。</div>` : '';
+  const inApproval = it.status==='InApproval'
+    ? `<div class="alert warn"><div class="dot"></div>OA 审批中${it.oa?.no?`，OA 单号：<b>${it.oa.no}</b>`:''}。审批结果由创建者或管理员在系统中手动同步。</div>` : '';
+  const approved = it.status==='Approved'
+    ? `<div class="alert success"><div class="dot"></div>OA 已通过${it.oa?.no?`，OA 单号：<b>${it.oa.no}</b>`:''}。仅基础字段可编辑（名称 / 业务系统 / 描述 / 状态）。</div>` : '';
+  const draft = it.status==='Draft'
+    ? `<div class="alert success" style="background:#f1f5f9;border-color:#e2e8f0;color:#475569"><div class="dot" style="background:#94a3b8"></div>草稿状态。可编辑全部字段；点击「导出 Excel」可生成 OA 附件，自行发起 OA 后请将状态改为「审批中」并填写 OA 单号。</div>` : '';
+
+  return `
+  ${rejectAlert}${inApproval}${approved}${draft}
+
+  <div class="meta">
+    <div class="item"><div class="k">状态</div><div class="v"><span class="badge ${STATUS_CLS[it.status]}">${STATUS_TXT[it.status]}</span></div></div>
+    <div class="item"><div class="k">业务系统</div><div class="v">${it.system}</div></div>
+    <div class="item"><div class="k">接入智能体</div><div class="v"><span class="badge ${it.agent==='Eclaw外网版'?'agent-out':'agent-in'}">${it.agent}</span></div></div>
+    <div class="item"><div class="k">敏感等级</div><div class="v"><span class="badge lv-${it.level}">${LEVEL_TXT[it.level]}</span></div></div>
+    <div class="item"><div class="k">创建人</div><div class="v">${it.creator}</div></div>
+    <div class="item"><div class="k">创建时间</div><div class="v">${it.created}</div></div>
+    <div class="item"><div class="k">最近修改</div><div class="v">${it.created}</div></div>
+    <div class="item"><div class="k">API 路径</div><div class="v"><code>${it.path}</code></div></div>
+  </div>
+
+  <div class="section">
+    <h3><span class="num">A</span>基础信息</h3>
+    <div class="grid">
+      <div class="kv"><div class="k">API 名称</div><div class="v">${it.name}</div></div>
+      <div class="kv"><div class="k">业务系统</div><div class="v">${it.system}</div></div>
+      <div class="kv"><div class="k">智能体</div><div class="v">${it.agent}</div></div>
+      <div class="kv"><div class="k">API 描述</div><div class="v">${it.desc}</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3><span class="num">B</span>路由配置</h3>
+    <div class="grid">
+      <div class="kv"><div class="k">API 路径</div><div class="v"><code>${it.path}</code></div></div>
+      <div class="kv"><div class="k">HTTP Method</div><div class="v">${it.methods.map(m=>`<span class="pill">${m}</span>`).join('')}</div></div>
+      <div class="kv full" style="grid-column:1/-1"><div class="k">API 转发地址</div><div class="v"><code>${it.upstream}</code></div></div>
+      <div class="kv"><div class="k">限流策略 (TPS)</div><div class="v">${it.tps}</div></div>
+      <div class="kv full" style="grid-column:1/-1"><div class="k">路由修改规则</div><div class="v">${it.routeRules?.length? `<pre>${JSON.stringify(it.routeRules,null,2)}</pre>` : '—'}</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3><span class="num">C</span>安全合规</h3>
+    <div class="grid">
+      <div class="kv"><div class="k">敏感数据级别</div><div class="v"><span class="badge lv-${it.level}">${LEVEL_TXT[it.level]}</span></div></div>
+      <div class="kv"><div class="k">是否对外发布</div><div class="v">${it.publicTo.join('，')}</div></div>
+      <div class="kv"><div class="k">使用 acctoken 鉴权</div><div class="v">${it.acctoken}${reasons('acctoken',it)}</div></div>
+      <div class="kv"><div class="k">API 权限控制</div><div class="v">${it.apiPerm}${reasons('apiPerm',it)}</div></div>
+      <div class="kv"><div class="k">数据权限控制</div><div class="v">${it.dataPerm}${reasons('dataPerm',it)}</div></div>
+      <div class="kv"><div class="k">涉及 A 类系统</div><div class="v">${it.aClass}</div></div>
+      ${aClassPart}
+    </div>
+  </div>
+
+  <div class="section">
+    <h3><span class="num">D</span>备注</h3>
+    <div class="grid full"><div class="kv full"><div class="k">备注</div><div class="v">${it.remark||'—'}</div></div></div>
+  </div>
+
+  <div class="section">
+    <h3>📋 规范检测结果</h3>
+    <div class="grid full">
+      ${it.check
+        ? `<div class="kv full"><div class="k">最近检测</div><div class="v">${it.check.time} · 结果：<span class="badge ${it.check.result==='pass'?'b-pub':'b-rej'}">${it.check.result==='pass'?'通过':'失败'}</span>${
+          it.check.items?.length
+            ? '<ul style="margin:8px 0 0;padding-left:18px">' + it.check.items.map(x=>`<li>${x.r==='pass'?'✅':x.r==='warn'?'⚠️':'❌'} ${x.k}${x.msg?` — ${x.msg}`:''}</li>`).join('') + '</ul>'
+            : ''
+        }</div></div>`
+        : `<div class="kv full"><div class="k">最近检测</div><div class="v">尚未进行规范检测，<a href="javascript:void(0)" id="run-check">立即检测</a></div></div>`
+      }
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>🔄 同步状态（AI 数据治理平台）</h3>
+    <div class="grid full">
+      ${it.sync
+        ? `<div class="kv full"><div class="k">同步</div><div class="v">${it.sync.time} · <span class="badge b-pub">${it.sync.status}</span> · 远端 ID：<code>${it.sync.remoteId}</code></div></div>`
+        : `<div class="kv full"><div class="k">同步</div><div class="v">尚未同步</div></div>`}
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>📝 OA 流程信息</h3>
+    <div class="grid full">
+      ${it.oa?.no
+        ? `<div class="kv full"><div class="k">OA 单号</div><div class="v"><b>${it.oa.no}</b>${it.oa.reason?` <br/><span style="color:var(--danger)">驳回理由：${it.oa.reason}</span>`:''}<div style="color:var(--muted);font-size:12px;margin-top:4px">本系统仅记录 OA 单号，审批进度请前往 OA 平台查看。</div></div></div>`
+        : `<div class="kv full"><div class="k">OA 流程</div><div class="v">尚未填写 OA 单号<div style="color:var(--muted);font-size:12px;margin-top:4px">请在 OA 平台发起审批后，编辑本 API 将状态改为「审批中」并录入 OA 单号。</div></div></div>`}
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>🕒 修改历史</h3>
+    <div class="grid full">
+      <div class="kv full"><div class="k">版本</div><div class="v">
+        <div class="timeline">
+          <div class="tli"><div class="ts">${it.created}</div><div class="msg">${it.creator} 创建本 API</div></div>
+          ${it.check?`<div class="tli gray"><div class="ts">${it.check.time}</div><div class="msg">通过规范检测</div></div>`:''}
+          ${it.sync?`<div class="tli gray"><div class="ts">${it.sync.time}</div><div class="msg">同步至 AI 数据治理平台（${it.sync.remoteId}）</div></div>`:''}
+          ${it.oa?.no?`<div class="tli gray"><div class="ts">—</div><div class="msg">填写 OA 单号：${it.oa.no}（自行在 OA 平台发起）</div></div>`:''}
+          ${it.status==='Approved'?`<div class="tli"><div class="ts">—</div><div class="msg">手动标记为「已通过」</div></div>`:''}
+          ${it.status==='Rejected'?`<div class="tli"><div class="ts">—</div><div class="msg" style="color:var(--danger)">手动标记为「已驳回」${it.oa?.reason?` · ${it.oa.reason}`:''}</div></div>`:''}
+        </div>
+      </div></div>
+    </div>
+  </div>`;
+}
+function bindDetailActions(it){
+  $('d-edit')?.addEventListener('click',()=>{ closeDrawer(); openForm(it); });
+  $('d-check')?.addEventListener('click',()=>runCheck(it));
+  $('d-sync')?.addEventListener('click',()=>runSync(it));
+  $('d-export')?.addEventListener('click',()=>exportSingle(it));
+  document.getElementById('run-check')?.addEventListener('click',()=>runCheck(it));
+}
+function runCheck(it){
+  it.check = { result:'pass', time:'2026-04-29 10:30', items:[
+    {k:'路径合法性',r:'pass'},{k:'TPS 是 4 的倍数',r:'pass'},{k:'转发地址可达',r:'pass'},
+    {k:'敏感等级一致性',r:'pass'},{k:'是否互联网暴露与鉴权一致',r:'pass'},{k:'A 类联动配置完整',r:'pass'}
+  ]};
+  toast('规范检测通过');
+  openDetail(it); renderList();
+}
+function runSync(it){
+  it.sync = { status:'Success', time:'2026-04-29 10:31', remoteId:'gov_'+Math.random().toString(16).slice(2,6) };
+  toast('已同步至 AI 数据治理平台');
+  openDetail(it); renderList();
+}
+
+/* ============ 表单页（新增/编辑） ============ */
+function openForm(it){
+  const isNew = !it;
+  const limited = !isNew && !isDraftEditable(it);   // 非新建 且 非草稿 → 仅基础字段可编辑
+  $('drawer-title').textContent = isNew? '新增 API' : `编辑 API · #${it.id}`;
+  // 仅在「新增」页面提供导入 eolink 入口
+  $('drawer-actions').innerHTML = isNew
+    ? `<button class="btn sm secondary" id="f-import">📥 导入 eolink</button>`
+    : '';
+  $('drawer-body').innerHTML = renderForm(it, { isNew, limited });
+  $('drawer-foot').innerHTML = `
+    <button class="btn secondary" id="f-cancel">取消</button>
+    ${isNew ? `<button class="btn secondary" id="f-draft">保存草稿</button>` : ''}
+    <button class="btn" id="f-submit">${isNew?'保存并下一步':'保存修改'}</button>`;
+  bindFormActions(it, { isNew, limited });
+  if(isNew) $('f-import').onclick = ()=>toast('导入 eolink：选择 .json/.yaml 文件后预览映射并批量入库（演示略）');
+  openDrawer();
+}
+function val(it,k,def){ return it && it[k]!=null? it[k]: def; }
+function renderForm(it, opts){
+  const v = it || {};
+  const { isNew, limited } = opts;
+  // disable 属性，非草稿态下大部分字段只读
+  const ro = limited ? 'disabled' : '';
+  // 顶部提示
+  const banner = isNew
+    ? `<div class="alert warn"><div class="dot"></div>提交 OA 后请将状态改为「审批中」并填写 OA 单号；状态由创建者或管理员手动维护。</div>`
+    : (limited
+      ? `<div class="alert warn"><div class="dot"></div>当前状态为「<b>${STATUS_TXT[v.status]}</b>」，仅以下字段可编辑：<b>API 名称 / 业务系统 / API 描述 / 状态</b>。其他字段已锁定。</div>`
+      : `<div class="alert success"><div class="dot"></div>当前为「<b>草稿</b>」状态，所有字段均可编辑。</div>`);
+
+  // 状态字段（非新建时显示；状态切换为「审批中」必须填写 OA 单号）
+  const statusBlock = !isNew ? `
+  <div class="form-section">
+    <h3>状态维护</h3>
+    <div class="form-grid">
+      <div class="field" id="f-status-w">
+        <label class="label">API 状态<span class="req">*</span></label>
+        <select class="select" id="f-status-i">
+          ${STATUS_LIST.map(s=>`<option value="${s}" ${v.status===s?'selected':''}>${STATUS_TXT[s]}</option>`).join('')}
+        </select>
+        <div class="help-text">由创建者或管理员根据 OA 实际进度手动切换</div>
+      </div>
+      <div class="field" id="f-oano-w" style="${v.status==='InApproval'||v.status==='Approved'||v.status==='Rejected' ? '':'display:none'}">
+        <label class="label">OA 流程号<span class="req" id="f-oano-req" style="${v.status==='InApproval'?'':'display:none'}">*</span></label>
+        <input class="input" id="f-oano-i" value="${v.oa?.no||''}" placeholder="例如：OA20260429-1023" />
+        <div class="help-text">切换为「审批中」时必填；其它状态可选</div>
+        <div class="err-msg">切换为「审批中」时必须填写 OA 流程号</div>
+      </div>
+      <div class="field full" id="f-oareason-w" style="${v.status==='Rejected'?'':'display:none'}">
+        <label class="label">驳回理由</label>
+        <textarea id="f-oareason-i" placeholder="（可选）记录 OA 驳回的原因，便于后续整改">${v.oa?.reason||''}</textarea>
+      </div>
+    </div>
+  </div>` : '';
+
+  return `
+  ${banner}
+  ${statusBlock}
+
+  <div class="form-section">
+    <h3>A. 基础信息</h3>
+    <div class="form-grid">
+      <div class="field" id="f-agent-w">
+        <label class="label">接入智能体<span class="req">*</span></label>
+        <select class="select" id="f-agent-i" ${ro}>
+          <option value="">请选择</option>
+          <option ${v.agent==='Eclaw外网版'?'selected':''}>Eclaw外网版</option>
+          <option ${v.agent==='Eclaw内网版'?'selected':''}>Eclaw内网版</option>
+        </select>
+        <div class="err-msg">请选择接入智能体</div>
+      </div>
+      <div class="field" id="f-system-w">
+        <label class="label">业务系统名称<span class="req">*</span></label>
+        <select class="select" id="f-system-i">
+          <option value="">请选择</option>
+          ${SYSTEMS.map(s=>`<option ${v.system===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+        <div class="err-msg">请选择业务系统</div>
+      </div>
+      <div class="field" id="f-name-w">
+        <label class="label">API 名称<span class="req">*</span></label>
+        <input class="input" id="f-name-i" maxlength="50" value="${v.name||''}" placeholder="例如：查询客户基本信息" />
+        <div class="help-text">≤50 字，同业务系统内不重复</div>
+        <div class="err-msg">请输入 API 名称</div>
+      </div>
+      <div class="field full" id="f-desc-w">
+        <label class="label">API 描述<span class="req">*</span></label>
+        <textarea id="f-desc-i" maxlength="500" placeholder="对调用方有意义的描述，建议含输入/输出/示例">${v.desc||''}</textarea>
+        <div class="err-msg">请输入 API 描述</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h3>B. 路由配置</h3>
+    <div class="form-grid">
+      <div class="field" id="f-path-w">
+        <label class="label">API 路径<span class="req">*</span></label>
+        <input class="input" id="f-path-i" value="${v.path||''}" placeholder="/api/customer/profile/{id}" ${ro}/>
+        <div class="help-text">/ 开头；同一智能体内全局唯一</div>
+        <div class="err-msg" id="f-path-err">路径格式不合法或已被占用</div>
+      </div>
+      <div class="field" id="f-methods-w">
+        <label class="label">HTTP Method<span class="req">*</span></label>
+        <div>${['GET','POST','PUT','DELETE','PATCH'].map(m=>`<label class="check"><input type="checkbox" name="m" value="${m}" ${v.methods?.includes(m)?'checked':''} ${ro}/> ${m}</label>`).join('')}</div>
+        <div class="err-msg">请至少选择一个 Method</div>
+      </div>
+      <div class="field full" id="f-up-w">
+        <label class="label">API 转发地址<span class="req">*</span></label>
+        <input class="input" id="f-up-i" value="${v.upstream||''}" placeholder="https://upstream.example.com/path" ${ro}/>
+        <div class="err-msg">请输入合法的 http(s) 地址</div>
+      </div>
+      <div class="field" id="f-tps-w">
+        <label class="label">限流策略 TPS<span class="req">*</span></label>
+        <input class="input" id="f-tps-i" value="${v.tps||''}" placeholder="必须是 4 的倍数，如 100、200、400" ${ro}/>
+        <div class="help-text">范围 [4, 4000]，必须是 4 的倍数</div>
+        <div class="err-msg" id="f-tps-err">必须是 4 的倍数（如 100、200）</div>
+      </div>
+      <div class="field full">
+        <label class="label">路由修改规则</label>
+        <textarea id="f-rules-i" placeholder="JSON 数组，例如：[{&quot;type&quot;:&quot;addHeader&quot;,&quot;k&quot;:&quot;X-From&quot;,&quot;v&quot;:&quot;eclaw&quot;}]" ${ro}>${v.routeRules?JSON.stringify(v.routeRules,null,2):''}</textarea>
+        <div class="help-text">支持添加/删除请求头、路径前缀去除/添加、重写规则</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h3>C. 安全合规</h3>
+    <div class="form-grid">
+      <div class="field" id="f-level-w">
+        <label class="label">涉及敏感数据级别<span class="req">*</span></label>
+        <select class="select" id="f-level-i" ${ro}>
+          <option value="">请选择</option>
+          ${LEVEL_TXT.map((t,i)=>`<option value="${i}" ${String(v.level)===String(i)?'selected':''}>${t}</option>`).join('')}
+        </select>
+        <div class="err-msg">请选择敏感等级</div>
+      </div>
+      <div class="field">
+        <label class="label">是否已对外发布<span class="req">*</span></label>
+        <div>${['否','是 - 易飞书','是 - 易发现移动端','是 - 小程序','是 - APP','是 - 其他'].map(s=>`<label class="check"><input type="checkbox" name="pub" value="${s}" ${v.publicTo?.includes(s)?'checked':''} ${ro}/> ${s}</label>`).join('')}</div>
+      </div>
+
+      ${yesNoField('acctoken','已使用 acctoken 鉴权', v, ro)}
+      ${yesNoField('apiPerm','已实现 API 权限控制', v, ro)}
+      ${yesNoField('dataPerm','已实现数据权限控制', v, ro)}
+      ${yesNoField('aClass','是否调用 A 类系统接口', v, ro)}
+
+      <div class="field full" id="f-aclist-w" style="${v.aClass==='是'?'':'display:none'}">
+        <label class="label">涉及的 A 类系统<span class="req">*</span></label>
+        <div>${A_CLASS.map(s=>`<label class="check"><input type="checkbox" name="acl" value="${s}" ${v.aClassList?.includes(s)?'checked':''} ${ro}/> ${s}</label>`).join('')}</div>
+        <div class="err-msg">请至少选择一个 A 类系统</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h3>D. 备注</h3>
+    <div class="form-grid">
+      <div class="field full">
+        <label class="label">备注</label>
+        <textarea id="f-remark-i" maxlength="2000" placeholder="如未接入权限的原因、业务紧急程度、安全风险说明等" ${ro}>${v.remark||''}</textarea>
+      </div>
+    </div>
+  </div>`;
+}
+function yesNoField(key,label,v,ro){
+  const sel = v[key];
+  return `
+  <div class="field" id="f-${key}-w">
+    <label class="label">${label}<span class="req">*</span></label>
+    <div>
+      <label class="radio"><input type="radio" name="${key}" value="是" ${sel==='是'?'checked':''} ${ro}/> 是</label>
+      <label class="radio"><input type="radio" name="${key}" value="否" ${sel==='否'?'checked':''} ${ro}/> 否</label>
+    </div>
+    <textarea id="f-${key}-r" placeholder="若选择'否'请填写理由（≥10 字）" style="margin-top:6px;${sel==='否'?'':'display:none'}" ${ro}>${v[key+'Reason']||''}</textarea>
+    <div class="err-msg">请选择并按需填写理由</div>
+  </div>`;
+}
+
+function bindFormActions(it, opts){
+  const { isNew, limited } = opts;
+  $('f-cancel').onclick = closeDrawer;
+  if(isNew) $('f-draft').onclick = ()=>save(it,true,opts);
+  $('f-submit').onclick = ()=>save(it,false,opts);
+
+  // 是/否 radio 联动 reason 显示
+  ['acctoken','apiPerm','dataPerm','aClass'].forEach(k=>{
+    document.querySelectorAll(`input[name="${k}"]`).forEach(r=>{
+      r.addEventListener('change', e=>{
+        const r2 = $(`f-${k}-r`); if(r2) r2.style.display = e.target.value==='否'? '': 'none';
+        if(k==='aClass') $('f-aclist-w').style.display = e.target.value==='是'?'':'none';
+      });
+    });
+  });
+
+  // 状态字段联动（编辑态才有）
+  const ss = $('f-status-i');
+  if(ss){
+    ss.addEventListener('change', ()=>{
+      const s = ss.value;
+      $('f-oano-w').style.display = (s==='InApproval' || s==='Approved' || s==='Rejected') ? '' : 'none';
+      $('f-oano-req').style.display = (s==='InApproval') ? '' : 'none';
+      $('f-oareason-w').style.display = (s==='Rejected') ? '' : 'none';
+    });
+  }
+
+  // 仅在草稿态/新建态做以下两个校验
+  if(!limited){
+    $('f-tps-i')?.addEventListener('blur', ()=>{
+      const v=Number($('f-tps-i').value), w=$('f-tps-w');
+      if(!v || v%4!==0 || v<4 || v>4000){ w.classList.add('error'); } else w.classList.remove('error');
+    });
+    $('f-path-i')?.addEventListener('blur', ()=>{
+      const path=$('f-path-i').value.trim();
+      const w=$('f-path-w');
+      const conflict = state.data.some(x=>x.path===path && (!it || x.id!==it.id));
+      if(!path.startsWith('/') || conflict){
+        w.classList.add('error');
+        $('f-path-err').textContent = !path.startsWith('/') ? '路径必须以 / 开头' : `该路径已被业务系统【${state.data.find(x=>x.path===path)?.system}】登记`;
+      } else w.classList.remove('error');
+    });
+  }
+}
+
+function save(it,asDraft,opts){
+  const { isNew, limited } = opts;
+  const get=id=>document.getElementById(id);
+  const checked=name=>Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(x=>x.value);
+  const radio =name=>document.querySelector(`input[name="${name}"]:checked`)?.value;
+
+  // ============ 限制态：只允许改 名称 / 业务系统 / 描述 / 状态(+OA) ============
+  if(limited){
+    const newStatus = get('f-status-i')?.value || it.status;
+    const newOaNo = get('f-oano-i')?.value.trim() || '';
+    const newOaReason = get('f-oareason-i')?.value.trim() || '';
+    if(newStatus==='InApproval' && !newOaNo){
+      $('f-oano-w').classList.add('error');
+      toast('切换为「审批中」时必须填写 OA 流程号'); return;
+    } else $('f-oano-w').classList.remove('error');
+
+    // 三个基础字段必填校验
+    const name = get('f-name-i').value.trim(),
+          system = get('f-system-i').value,
+          desc = get('f-desc-i').value.trim();
+    if(!name){ $('f-name-w').classList.add('error'); toast('请输入 API 名称'); return; } else $('f-name-w').classList.remove('error');
+    if(!system){ $('f-system-w').classList.add('error'); toast('请选择业务系统'); return; } else $('f-system-w').classList.remove('error');
+    if(!desc){ $('f-desc-w').classList.add('error'); toast('请输入 API 描述'); return; } else $('f-desc-w').classList.remove('error');
+
+    const idx = state.data.findIndex(x=>x.id===it.id);
+    state.data[idx] = {
+      ...state.data[idx],
+      name, system, desc,
+      status: newStatus,
+      oa: (newOaNo || newOaReason) ? { ...(state.data[idx].oa||{}), no:newOaNo, reason:newOaReason } : state.data[idx].oa
+    };
+    toast('已保存修改');
+    closeDrawer(); renderList(); return;
+  }
+
+  // ============ 草稿态 / 新建：全字段保存 ============
+  const data = {
+    id: it?.id ?? (Math.max(...state.data.map(x=>x.id))+1),
+    name: get('f-name-i').value.trim(),
+    system: get('f-system-i').value,
+    agent: get('f-agent-i').value,
+    desc: get('f-desc-i').value.trim(),
+    path: get('f-path-i').value.trim(),
+    methods: checked('m'),
+    upstream: get('f-up-i').value.trim(),
+    tps: Number(get('f-tps-i').value),
+    routeRules: (()=>{ try{ return JSON.parse(get('f-rules-i').value||'[]'); }catch{ return []; }})(),
+    level: Number(get('f-level-i').value),
+    publicTo: checked('pub'),
+    acctoken: radio('acctoken'), acctokenReason: get('f-acctoken-r').value,
+    apiPerm: radio('apiPerm'),   apiPermReason:  get('f-apiPerm-r').value,
+    dataPerm: radio('dataPerm'), dataPermReason: get('f-dataPerm-r').value,
+    aClass: radio('aClass'),     aClassList: checked('acl'),
+    remark: get('f-remark-i').value,
+    creator: it?.creator || state.currentUser,
+    created: it?.created || NOW,
+    status: it?.status || 'Draft',
+    oa: it?.oa || null,
+    sync: it?.sync || null,
+    check: asDraft? (it?.check||null) : null,
+  };
+
+  // 编辑（草稿）状态下也允许改状态
+  const ss = get('f-status-i');
+  if(ss){
+    const newStatus = ss.value;
+    if(newStatus==='InApproval' && !(get('f-oano-i')?.value.trim())){
+      $('f-oano-w').classList.add('error');
+      toast('切换为「审批中」时必须填写 OA 流程号'); return;
+    } else $('f-oano-w').classList.remove('error');
+    data.status = newStatus;
+    const oaNo = get('f-oano-i')?.value.trim();
+    const oaReason = get('f-oareason-i')?.value.trim();
+    if(oaNo || oaReason) data.oa = { ...(data.oa||{}), no:oaNo, reason:oaReason };
+  }
+
+  if(!asDraft){
+    const required = ['agent','system','name','desc','path','upstream'];
+    for(const k of required){
+      const w={agent:'f-agent-w',system:'f-system-w',name:'f-name-w',desc:'f-desc-w',path:'f-path-w',upstream:'f-up-w'}[k];
+      if(!data[k]){
+        document.getElementById(w).classList.add('error');
+        toast('请补全必填字段'); return;
+      } else document.getElementById(w).classList.remove('error');
+    }
+    if(!data.methods.length){ $('f-methods-w').classList.add('error'); toast('请至少选择一个 Method'); return; } else $('f-methods-w').classList.remove('error');
+    if(!data.tps || data.tps%4!==0){ $('f-tps-w').classList.add('error'); toast('TPS 必须是 4 的倍数'); return; } else $('f-tps-w').classList.remove('error');
+    if(isNaN(data.level)){ $('f-level-w').classList.add('error'); toast('请选择敏感等级'); return; } else $('f-level-w').classList.remove('error');
+    if(data.aClass==='是' && !data.aClassList.length){ $('f-aclist-w').classList.add('error'); toast('请选择 A 类系统'); return; } else $('f-aclist-w').classList.remove('error');
+  }
+
+  const idx = state.data.findIndex(x=>x.id===data.id);
+  if(idx>=0) state.data[idx]={...state.data[idx],...data}; else state.data.unshift(data);
+  toast(asDraft?'已保存草稿':'已保存');
+  closeDrawer(); renderList();
+}
+
+/* ============ 单条导出 ============ */
+function exportSingle(it){
+  toast(`已下载：API登记单_${it.system}_${it.name}_20260429.xlsx（演示）`);
+}
+
+/* ============ 启动 ============ */
+renderList();
+</script>
+</body>
+</html>
