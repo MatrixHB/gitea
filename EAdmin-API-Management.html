@@ -114,6 +114,10 @@
   .agent-out {background:#eff6ff;color:#1d4ed8;border:1px solid #dbeafe}
   .agent-in  {background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
 
+  .op-read     {background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
+  .op-idemp    {background:#eff6ff;color:#1d4ed8;border:1px solid #dbeafe}
+  .op-nonidemp {background:#fef2f2;color:#dc2626;border:1px solid #fecaca}
+
   .lv-0{background:#ecfdf5;color:#16a34a}
   .lv-1{background:#eff6ff;color:#1d4ed8}
   .lv-2{background:#fff7ed;color:#d97706}
@@ -298,7 +302,7 @@
               <th>业务系统</th>
               <th>智能体</th>
               <th>API 路径</th>
-              <th>Method</th>
+              <th>操作类型</th>
               <th>敏感等级</th>
               <th>状态</th>
               <th>创建人</th>
@@ -366,7 +370,7 @@ const MOCK = [
   {
     id:3, name:'获取产品净值', system:'投顾平台', agents:['Eclaw外网版','Eclaw内网版'], opType:'安全只读', levelReason:'公开净值数据',
     path:'/api/product/nav', methods:['GET'], upstream:'https://tg.efund.com.cn/nav',
-    tps:1000, level:0, status:'Draft', creator:'张三', created:'2026-04-27 11:02',
+    tps:1000, timeout:30, level:0, status:'Draft', creator:'张三', created:'2026-04-27 11:02',
     desc:'按产品代码查询近 N 日净值，结果可缓存 5 分钟。',
     publicTo:['是 - 小程序','是 - APP'], acctoken:'是', apiPerm:'是', dataPerm:'否',
     dataPermReason:'纯公开净值数据，不涉及客户层数据权限', aClass:'否', aClassList:[], remark:'',
@@ -391,7 +395,7 @@ const MOCK = [
   {
     id:5, name:'下载客户对账单 PDF', system:'客服坐席', agents:['Eclaw内网版'], opType:'安全只读', levelReason:'对账单包含交易明细，属绝密',
     path:'/api/statement/download', methods:['GET'], upstream:'http://statement.intra/dl',
-    tps:40, level:3, status:'Approved', creator:'王五', created:'2026-03-18 09:00',
+    tps:40, timeout:300, level:3, status:'Approved', creator:'王五', created:'2026-03-18 09:00',
     desc:'按客户号和日期范围下载 PDF 对账单。',
     publicTo:['否'], acctoken:'是', apiPerm:'是', dataPerm:'是', aClass:'是', aClassList:['客户主数据'],
     remark:'',
@@ -428,7 +432,7 @@ const MOCK = [
   {
     id:8, name:'触发风控扫描', system:'合规风控', agents:['Eclaw内网版'], opType:'非幂等写', levelReason:'触发风控副作用，结果含客户机密信息',
     path:'/api/risk/scan', methods:['POST'], upstream:'http://risk.intra/scan',
-    tps:20, level:3, status:'InApproval', creator:'孙七', created:'2026-04-24 10:15',
+    tps:20, timeout:120, level:3, status:'InApproval', creator:'孙七', created:'2026-04-24 10:15',
     desc:'对指定客户/账户触发一次反洗钱+黑名单扫描。',
     publicTo:['否'], acctoken:'是', apiPerm:'是', dataPerm:'是', aClass:'是', aClassList:['风控引擎','客户主数据'], remark:'',
     routeRules:[],
@@ -462,6 +466,7 @@ const MOCK = [
 
 const LEVEL_TXT = ['L1 - 公开数据','L2 - 其他内部信息','L3 - 内部机密','L4 - 内部绝密'];
 const OP_TYPES = ['安全只读','幂等写','非幂等写'];
+const OPTYPE_CLS = { '安全只读':'op-read', '幂等写':'op-idemp', '非幂等写':'op-nonidemp' };
 const STATUS_TXT = { Draft:'草稿', InApproval:'审批中', Approved:'已通过', Rejected:'已驳回' };
 const STATUS_CLS = { Draft:'b-draft', InApproval:'b-approval', Approved:'b-pub', Rejected:'b-rej' };
 const STATUS_LIST = ['Draft','InApproval','Approved','Rejected'];
@@ -530,7 +535,7 @@ function renderList(){
       <td>${it.system}</td>
       <td>${(it.agents||[]).map(a=>`<span class="badge ${a==='Eclaw外网版'?'agent-out':'agent-in'}" style="margin-right:4px">${a}</span>`).join('')}</td>
       <td><span class="path" title="${it.path}">${it.path}</span></td>
-      <td>${it.methods.map(m=>`<span class="pill">${m}</span>`).join('')}</td>
+      <td>${it.opType ? `<span class="badge ${OPTYPE_CLS[it.opType]||''}">${it.opType}</span>` : '<span style="color:var(--muted-2)">—</span>'}</td>
       <td><span class="badge lv-${it.level}">${LEVEL_TXT[it.level]}</span></td>
       <td><span class="badge ${STATUS_CLS[it.status]}">${STATUS_TXT[it.status]}</span></td>
       <td>${it.creator}</td>
@@ -704,6 +709,7 @@ function renderDetail(it){
       <div class="kv"><div class="k">HTTP Method</div><div class="v">${it.methods.map(m=>`<span class="pill">${m}</span>`).join('')}</div></div>
       <div class="kv full" style="grid-column:1/-1"><div class="k">API 转发地址</div><div class="v"><code>${it.upstream}</code></div></div>
       <div class="kv"><div class="k">限流策略 (TPS)</div><div class="v">${it.tps}</div></div>
+      <div class="kv"><div class="k">超时时间</div><div class="v">${it.timeout!=null? `${it.timeout} 秒` : '默认 90 秒'}</div></div>
       <div class="kv full" style="grid-column:1/-1"><div class="k">路由修改规则</div><div class="v">${it.routeRules?.length? `<pre>${JSON.stringify(it.routeRules,null,2)}</pre>` : '—'}</div></div>
     </div>
   </div>
@@ -914,6 +920,12 @@ function renderForm(it, opts){
         <input class="input" id="f-tps-i" value="${v.tps||''}" placeholder="必须是 4 的倍数，如 100、200、400" ${ro}/>
         <div class="help-text">范围 [4, 4000]，必须是 4 的倍数</div>
         <div class="err-msg" id="f-tps-err">必须是 4 的倍数（如 100、200）</div>
+      </div>
+      <div class="field" id="f-timeout-w">
+        <label class="label">超时时间（秒）</label>
+        <input class="input" id="f-timeout-i" type="number" min="1" max="600" value="${v.timeout!=null?v.timeout:''}" placeholder="不配置则默认 90 秒" ${ro}/>
+        <div class="help-text">不配置则默认 90 秒；建议范围 [1, 600]</div>
+        <div class="err-msg">超时时间必须是 1~600 之间的正整数</div>
       </div>
       <div class="field full">
         <label class="label">路由修改规则</label>
@@ -1153,6 +1165,7 @@ function save(it,asDraft,opts){
     methods: checked('m'),
     upstream: get('f-up-i').value.trim(),
     tps: Number(get('f-tps-i').value),
+    timeout: get('f-timeout-i').value === '' ? null : Number(get('f-timeout-i').value),
     routeRules: (()=>{ try{ return JSON.parse(get('f-rules-i').value||'[]'); }catch{ return []; }})(),
     level: Number(get('f-level-i').value),
     levelReason: get('f-levelreason-i').value.trim(),
@@ -1203,6 +1216,9 @@ function save(it,asDraft,opts){
     }
     if(!data.methods.length){ $('f-methods-w').classList.add('error'); toast('请至少选择一个 Method'); return; } else $('f-methods-w').classList.remove('error');
     if(!data.tps || data.tps%4!==0){ $('f-tps-w').classList.add('error'); toast('TPS 必须是 4 的倍数'); return; } else $('f-tps-w').classList.remove('error');
+    if(data.timeout!=null && (!Number.isInteger(data.timeout) || data.timeout<1 || data.timeout>600)){
+      $('f-timeout-w').classList.add('error'); toast('超时时间必须是 1~600 之间的正整数'); return;
+    } else $('f-timeout-w').classList.remove('error');
     if(isNaN(data.level)){ $('f-level-w').classList.add('error'); toast('请选择敏感级别'); return; } else $('f-level-w').classList.remove('error');
     if(!data.levelReason){ $('f-levelreason-w').classList.add('error'); toast('请填写敏感级别原因说明'); return; } else $('f-levelreason-w').classList.remove('error');
     if(!data.opType){ $('f-optype-w').classList.add('error'); toast('请选择操作类型'); return; } else $('f-optype-w').classList.remove('error');
