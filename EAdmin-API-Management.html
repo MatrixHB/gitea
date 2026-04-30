@@ -114,11 +114,10 @@
   .agent-out {background:#eff6ff;color:#1d4ed8;border:1px solid #dbeafe}
   .agent-in  {background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
 
-  .lv-0{background:#f1f5f9;color:#64748b}
-  .lv-1{background:#ecfdf5;color:#16a34a}
-  .lv-2{background:#eff6ff;color:#1d4ed8}
-  .lv-3{background:#fff7ed;color:#d97706}
-  .lv-4{background:#fef2f2;color:#dc2626}
+  .lv-0{background:#ecfdf5;color:#16a34a}
+  .lv-1{background:#eff6ff;color:#1d4ed8}
+  .lv-2{background:#fff7ed;color:#d97706}
+  .lv-3{background:#fef2f2;color:#dc2626}
 
   .pill{display:inline-block;padding:1px 6px;font-size:11.5px;border-radius:4px;background:var(--code-bg);color:#334155;margin-right:3px;font-family:ui-monospace,Menlo,Consolas,monospace}
 
@@ -197,6 +196,15 @@
   .option .opt-title{font-weight:600;display:flex;align-items:center;gap:8px}
   .option .opt-desc{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.5}
 
+  /* 出入参表格 */
+  .param-tb{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+  .param-tb th{background:#fafbff;color:var(--muted);font-weight:500;text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);font-size:12px}
+  .param-tb td{padding:6px 8px;border-bottom:1px solid #f0f2f7;vertical-align:middle}
+  .param-tb tr:last-child td{border-bottom:none}
+  .param-tb td .input,.param-tb td .select{height:30px;padding:0 8px;width:100%;font-size:12.5px}
+  .param-tb.readonly td{padding:8px 10px;color:var(--text)}
+  .param-tb.readonly td:empty::before{content:'—';color:var(--muted-2)}
+
   /* toast */
   .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 18px;border-radius:8px;z-index:100;display:none;font-size:13.5px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
   .toast.show{display:block;animation:fade .15s}
@@ -256,11 +264,10 @@
           <select id="f-system" class="select"><option value="">全部业务系统</option></select>
           <select id="f-level" class="select">
             <option value="">全部敏感等级</option>
-            <option value="0">不返回任何数据</option>
-            <option value="1">公开数据</option>
-            <option value="2">其他内部信息</option>
-            <option value="3">内部机密信息</option>
-            <option value="4">内部绝密信息</option>
+            <option value="0">L1 - 公开数据</option>
+            <option value="1">L2 - 其他内部信息</option>
+            <option value="2">L3 - 内部机密</option>
+            <option value="3">L4 - 内部绝密</option>
           </select>
           <select id="f-status" class="select">
             <option value="">全部状态</option>
@@ -335,9 +342,9 @@ const A_CLASS = ['总账系统','清算系统','资金账户','风控引擎','�
 const NOW = '2026-04-29 10:25';
 const MOCK = [
   {
-    id:1, name:'查询客户基本信息', system:'客户中心', agent:'Eclaw外网版',
+    id:1, name:'查询客户基本信息', system:'客户中心', agents:['Eclaw外网版','Eclaw内网版'], opType:'安全只读', levelReason:'返回客户姓名和风险等级，属内部信息',
     path:'/api/customer/profile/{id}', methods:['GET'], upstream:'https://kfzx.efund.com.cn/customer/v1/profile/{id}',
-    tps:200, level:3, status:'Approved', creator:'张三', created:'2026-04-12 09:11',
+    tps:200, level:2, status:'Approved', creator:'张三', created:'2026-04-12 09:11',
     desc:'根据客户号查询客户基本信息，包含姓名、客户号、风险等级。',
     publicTo:['否'], acctoken:'是', apiPerm:'是', dataPerm:'是', aClass:'否', aClassList:[], remark:'',
     routeRules:[{type:'addHeader',k:'X-From',v:'eclaw-out'}],
@@ -346,9 +353,9 @@ const MOCK = [
     check:{ result:'pass', time:'2026-04-13 09:50', items:[{k:'路径合法性',r:'pass'},{k:'TPS 4 的倍数',r:'pass'},{k:'转发地址可达',r:'pass'},{k:'敏感等级一致性',r:'warn',msg:'内部机密+权限控制建议补全说明'}] }
   },
   {
-    id:2, name:'查询客户持仓列表', system:'资管系统', agent:'Eclaw外网版',
+    id:2, name:'查询客户持仓列表', system:'资管系统', agents:['Eclaw外网版'], opType:'安全只读', levelReason:'涉及客户持仓金额，属机密',
     path:'/api/customer/holdings', methods:['GET','POST'], upstream:'https://zg.efund.com.cn/holdings',
-    tps:400, level:3, status:'InApproval', creator:'张三', created:'2026-04-25 14:32',
+    tps:400, level:2, status:'InApproval', creator:'张三', created:'2026-04-25 14:32',
     desc:'根据客户号查询全量持仓信息（基金、固收、衍生品）。',
     publicTo:['是 - 易飞书'], acctoken:'是', apiPerm:'是', dataPerm:'是', aClass:'是', aClassList:['总账系统','客户主数据'], remark:'',
     routeRules:[{type:'stripPrefix',v:'/api'}],
@@ -357,9 +364,9 @@ const MOCK = [
     check:{ result:'pass', time:'2026-04-25 15:55', items:[] }
   },
   {
-    id:3, name:'获取产品净值', system:'投顾平台', agent:'Eclaw外网版',
+    id:3, name:'获取产品净值', system:'投顾平台', agents:['Eclaw外网版','Eclaw内网版'], opType:'安全只读', levelReason:'公开净值数据',
     path:'/api/product/nav', methods:['GET'], upstream:'https://tg.efund.com.cn/nav',
-    tps:1000, level:1, status:'Draft', creator:'张三', created:'2026-04-27 11:02',
+    tps:1000, level:0, status:'Draft', creator:'张三', created:'2026-04-27 11:02',
     desc:'按产品代码查询近 N 日净值，结果可缓存 5 分钟。',
     publicTo:['是 - 小程序','是 - APP'], acctoken:'是', apiPerm:'是', dataPerm:'否',
     dataPermReason:'纯公开净值数据，不涉及客户层数据权限', aClass:'否', aClassList:[], remark:'',
@@ -369,9 +376,9 @@ const MOCK = [
     check:{ result:'pass', time:'2026-04-28 09:00', items:[] }
   },
   {
-    id:4, name:'查询合同列表（分页）', system:'合同管理', agent:'Eclaw内网版',
+    id:4, name:'查询合同列表（分页）', system:'合同管理', agents:['Eclaw内网版'], opType:'安全只读', levelReason:'当前用户可见的合同元信息',
     path:'/api/contract/list', methods:['POST'], upstream:'http://contract.intra/contract/list',
-    tps:100, level:3, status:'Rejected', creator:'李四', created:'2026-04-20 18:20',
+    tps:100, level:2, status:'Rejected', creator:'李四', created:'2026-04-20 18:20',
     desc:'分页查询当前用户可见的合同列表。',
     publicTo:['否'], acctoken:'是', apiPerm:'是', dataPerm:'否',
     dataPermReason:'存量接口，原系统未实现数据权限',
@@ -382,9 +389,9 @@ const MOCK = [
     check:{ result:'pass', time:'2026-04-21 11:00', items:[] }
   },
   {
-    id:5, name:'下载客户对账单 PDF', system:'客服坐席', agent:'Eclaw内网版',
+    id:5, name:'下载客户对账单 PDF', system:'客服坐席', agents:['Eclaw内网版'], opType:'安全只读', levelReason:'对账单包含交易明细，属绝密',
     path:'/api/statement/download', methods:['GET'], upstream:'http://statement.intra/dl',
-    tps:40, level:4, status:'Approved', creator:'王五', created:'2026-03-18 09:00',
+    tps:40, level:3, status:'Approved', creator:'王五', created:'2026-03-18 09:00',
     desc:'按客户号和日期范围下载 PDF 对账单。',
     publicTo:['否'], acctoken:'是', apiPerm:'是', dataPerm:'是', aClass:'是', aClassList:['客户主数据'],
     remark:'',
@@ -394,9 +401,9 @@ const MOCK = [
     check:{ result:'pass', time:'2026-03-19 09:55', items:[] }
   },
   {
-    id:6, name:'获取行情快照', system:'智能投研', agent:'Eclaw外网版',
+    id:6, name:'获取行情快照', system:'智能投研', agents:['Eclaw外网版'], opType:'安全只读', levelReason:'公开行情数据',
     path:'/api/market/snapshot', methods:['GET'], upstream:'https://market.efund.com.cn/snapshot',
-    tps:2000, level:1, status:'Draft', creator:'张三', created:'2026-04-29 09:50',
+    tps:2000, level:0, status:'Draft', creator:'张三', created:'2026-04-29 09:50',
     desc:'获取沪深 A 股行情快照，含五档报价。',
     publicTo:['是 - 小程序'], acctoken:'是', apiPerm:'否',
     apiPermReason:'纯公开行情数据，不区分调用方权限',
@@ -408,9 +415,9 @@ const MOCK = [
     check:null
   },
   {
-    id:7, name:'修改用户偏好设置', system:'营销中台', agent:'Eclaw内网版',
+    id:7, name:'修改用户偏好设置', system:'营销中台', agents:['Eclaw内网版'], opType:'幂等写', levelReason:'用户偏好属内部信息',
     path:'/api/user/preference', methods:['PUT'], upstream:'http://mkt.intra/user/pref',
-    tps:80, level:2, status:'Draft', creator:'赵六', created:'2026-04-26 17:33',
+    tps:80, level:1, status:'Draft', creator:'赵六', created:'2026-04-26 17:33',
     desc:'修改当前用户的营销偏好（推送类型、频道偏好等）。',
     publicTo:['否'], acctoken:'是', apiPerm:'是', dataPerm:'是', aClass:'否', aClassList:[], remark:'',
     routeRules:[{type:'addHeader',k:'X-Tenant',v:'mkt'}],
@@ -419,9 +426,9 @@ const MOCK = [
     check:{ result:'pass', time:'2026-04-26 17:50', items:[] }
   },
   {
-    id:8, name:'触发风控扫描', system:'合规风控', agent:'Eclaw内网版',
+    id:8, name:'触发风控扫描', system:'合规风控', agents:['Eclaw内网版'], opType:'非幂等写', levelReason:'触发风控副作用，结果含客户机密信息',
     path:'/api/risk/scan', methods:['POST'], upstream:'http://risk.intra/scan',
-    tps:20, level:4, status:'InApproval', creator:'孙七', created:'2026-04-24 10:15',
+    tps:20, level:3, status:'InApproval', creator:'孙七', created:'2026-04-24 10:15',
     desc:'对指定客户/账户触发一次反洗钱+黑名单扫描。',
     publicTo:['否'], acctoken:'是', apiPerm:'是', dataPerm:'是', aClass:'是', aClassList:['风控引擎','客户主数据'], remark:'',
     routeRules:[],
@@ -430,9 +437,9 @@ const MOCK = [
     check:{ result:'pass', time:'2026-04-24 10:50', items:[] }
   },
   {
-    id:9, name:'查询基金详情', system:'理财直销', agent:'Eclaw外网版',
+    id:9, name:'查询基金详情', system:'理财直销', agents:['Eclaw外网版'], opType:'安全只读', levelReason:'公开基金信息',
     path:'/api/fund/detail/{code}', methods:['GET'], upstream:'https://zhixiao.efund.com.cn/fund/{code}',
-    tps:800, level:1, status:'Approved', creator:'王五', created:'2026-03-02 08:30',
+    tps:800, level:0, status:'Approved', creator:'王五', created:'2026-03-02 08:30',
     desc:'按基金代码查询基金的详情、近期表现、风险等级。',
     publicTo:['是 - APP','是 - 小程序'], acctoken:'是', apiPerm:'是', dataPerm:'是', aClass:'否', aClassList:[],
     remark:'',
@@ -442,9 +449,9 @@ const MOCK = [
     check:{ result:'pass', time:'2026-03-03 09:50', items:[] }
   },
   {
-    id:10, name:'数据治理工单提单', system:'数据治理', agent:'Eclaw内网版',
+    id:10, name:'数据治理工单提单', system:'数据治理', agents:['Eclaw内网版'], opType:'非幂等写', levelReason:'工单包含内部业务诉求',
     path:'/api/dq/ticket', methods:['POST'], upstream:'http://dq.intra/ticket',
-    tps:8, level:2, status:'Draft', creator:'张三', created:'2026-04-28 16:11',
+    tps:8, level:1, status:'Draft', creator:'张三', created:'2026-04-28 16:11',
     desc:'用户从 eclaw 提交数据治理工单（缺失/错误指标修复）。',
     publicTo:['否'], acctoken:'否', acctokenReason:'内网调用，依赖网关层鉴权',
     apiPerm:'是', dataPerm:'是', aClass:'否', aClassList:[], remark:'',
@@ -453,7 +460,8 @@ const MOCK = [
   }
 ];
 
-const LEVEL_TXT = ['不返回任何数据','公开数据','其他内部信息','内部机密信息','内部绝密信息'];
+const LEVEL_TXT = ['L1 - 公开数据','L2 - 其他内部信息','L3 - 内部机密','L4 - 内部绝密'];
+const OP_TYPES = ['安全只读','幂等写','非幂等写'];
 const STATUS_TXT = { Draft:'草稿', InApproval:'审批中', Approved:'已通过', Rejected:'已驳回' };
 const STATUS_CLS = { Draft:'b-draft', InApproval:'b-approval', Approved:'b-pub', Rejected:'b-rej' };
 const STATUS_LIST = ['Draft','InApproval','Approved','Rejected'];
@@ -486,7 +494,7 @@ function getFiltered(){
       const blob=[it.name,it.path,it.desc,it.system,it.creator].join(' ').toLowerCase();
       if(!blob.includes(q)) return false;
     }
-    if(f.agent && it.agent!==f.agent) return false;
+    if(f.agent && !it.agents?.includes(f.agent)) return false;
     if(f.system && it.system!==f.system) return false;
     if(f.level!=='' && String(it.level)!==f.level) return false;
     if(f.status && it.status!==f.status) return false;
@@ -520,7 +528,7 @@ function renderList(){
       <td>#${it.id}</td>
       <td><span class="api-name">${it.name}</span></td>
       <td>${it.system}</td>
-      <td><span class="badge ${it.agent==='Eclaw外网版'?'agent-out':'agent-in'}">${it.agent}</span></td>
+      <td>${(it.agents||[]).map(a=>`<span class="badge ${a==='Eclaw外网版'?'agent-out':'agent-in'}" style="margin-right:4px">${a}</span>`).join('')}</td>
       <td><span class="path" title="${it.path}">${it.path}</span></td>
       <td>${it.methods.map(m=>`<span class="pill">${m}</span>`).join('')}</td>
       <td><span class="badge lv-${it.level}">${LEVEL_TXT[it.level]}</span></td>
@@ -599,8 +607,34 @@ $('batch-clear').onclick = ()=>{ state.selected.clear(); renderList(); };
 $('batch-export').onclick = ()=>{
   const list = state.data.filter(x=>state.selected.has(x.id));
   if(!list.length){ toast('请先勾选 API'); return; }
-  toast(`已生成合并附件：API登记单_批量${list.length}条_20260429.xlsx（演示）`);
+  const systems = Array.from(new Set(list.map(x=>x.system)));
+  if(systems.length > 1){
+    showCrossSystemWarn(systems);
+    return;
+  }
+  const sys = systems[0];
+  toast(`已生成合并附件：Ework开通内网API_${sys}.xlsx（${list.length} 条 API）`);
 };
+
+function showCrossSystemWarn(systems){
+  // 用一个简单的居中弹窗提醒
+  const m = document.createElement('div');
+  m.className = 'modal show';
+  m.innerHTML = `<div class="modal-card">
+    <div class="modal-head"><span>无法合并导出</span><button class="close" style="background:transparent;border:none;font-size:18px;cursor:pointer;color:var(--muted)">✕</button></div>
+    <div class="modal-body">
+      <div class="alert error"><div class="dot"></div>仅支持同一个业务系统的 API 批量导出 Excel。</div>
+      <div style="font-size:13.5px;line-height:1.7">您当前选中的 API 涉及 <b>${systems.length}</b> 个业务系统：
+        <div style="margin-top:6px">${systems.map(s=>`<span class="pill" style="margin:2px 4px 0 0">${s}</span>`).join('')}</div>
+        <div style="margin-top:10px;color:var(--muted)">请取消选择不属于同一业务系统的 API 后重试，或为每个业务系统分别导出。</div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn">我知道了</button></div>
+  </div>`;
+  document.body.appendChild(m);
+  m.querySelector('.close').onclick = ()=>m.remove();
+  m.querySelector('.modal-foot .btn').onclick = ()=>m.remove();
+}
 
 /* ============ Drawer 控制 ============ */
 const mask=$('mask'), drawer=$('drawer');
@@ -645,7 +679,7 @@ function renderDetail(it){
   <div class="meta">
     <div class="item"><div class="k">状态</div><div class="v"><span class="badge ${STATUS_CLS[it.status]}">${STATUS_TXT[it.status]}</span></div></div>
     <div class="item"><div class="k">业务系统</div><div class="v">${it.system}</div></div>
-    <div class="item"><div class="k">接入智能体</div><div class="v"><span class="badge ${it.agent==='Eclaw外网版'?'agent-out':'agent-in'}">${it.agent}</span></div></div>
+    <div class="item"><div class="k">接入智能体</div><div class="v">${(it.agents||[]).map(a=>`<span class="badge ${a==='Eclaw外网版'?'agent-out':'agent-in'}" style="margin-right:4px">${a}</span>`).join('')}</div></div>
     <div class="item"><div class="k">敏感等级</div><div class="v"><span class="badge lv-${it.level}">${LEVEL_TXT[it.level]}</span></div></div>
     <div class="item"><div class="k">创建人</div><div class="v">${it.creator}</div></div>
     <div class="item"><div class="k">创建时间</div><div class="v">${it.created}</div></div>
@@ -658,7 +692,7 @@ function renderDetail(it){
     <div class="grid">
       <div class="kv"><div class="k">API 名称</div><div class="v">${it.name}</div></div>
       <div class="kv"><div class="k">业务系统</div><div class="v">${it.system}</div></div>
-      <div class="kv"><div class="k">智能体</div><div class="v">${it.agent}</div></div>
+      <div class="kv"><div class="k">智能体</div><div class="v">${(it.agents||[]).join('，')}</div></div>
       <div class="kv"><div class="k">API 描述</div><div class="v">${it.desc}</div></div>
     </div>
   </div>
@@ -677,19 +711,25 @@ function renderDetail(it){
   <div class="section">
     <h3><span class="num">C</span>安全合规</h3>
     <div class="grid">
-      <div class="kv"><div class="k">敏感数据级别</div><div class="v"><span class="badge lv-${it.level}">${LEVEL_TXT[it.level]}</span></div></div>
+      <div class="kv"><div class="k">数据敏感级别</div><div class="v"><span class="badge lv-${it.level}">${LEVEL_TXT[it.level]}</span></div></div>
+      <div class="kv"><div class="k">敏感级别原因</div><div class="v">${it.levelReason||'—'}</div></div>
+      <div class="kv"><div class="k">操作类型</div><div class="v">${it.opType||'—'}</div></div>
       <div class="kv"><div class="k">是否对外发布</div><div class="v">${it.publicTo.join('，')}</div></div>
       <div class="kv"><div class="k">使用 acctoken 鉴权</div><div class="v">${it.acctoken}${reasons('acctoken',it)}</div></div>
       <div class="kv"><div class="k">API 权限控制</div><div class="v">${it.apiPerm}${reasons('apiPerm',it)}</div></div>
       <div class="kv"><div class="k">数据权限控制</div><div class="v">${it.dataPerm}${reasons('dataPerm',it)}</div></div>
       <div class="kv"><div class="k">涉及 A 类系统</div><div class="v">${it.aClass}</div></div>
       ${aClassPart}
+      <div class="kv full" style="grid-column:1/-1"><div class="k">备注</div><div class="v">${it.remark||'—'}</div></div>
     </div>
   </div>
 
   <div class="section">
-    <h3><span class="num">D</span>备注</h3>
-    <div class="grid full"><div class="kv full"><div class="k">备注</div><div class="v">${it.remark||'—'}</div></div></div>
+    <h3><span class="num">D</span>出入参</h3>
+    <div class="grid full">
+      <div class="kv full"><div class="k">请求参数</div><div class="v">${renderReadonlyParam(it.reqParams)}</div></div>
+      <div class="kv full"><div class="k">响应结果</div><div class="v">${renderReadonlyParam(it.rspParams)}</div></div>
+    </div>
   </div>
 
   <div class="section">
@@ -724,21 +764,15 @@ function renderDetail(it){
     </div>
   </div>
 
-  <div class="section">
-    <h3>🕒 修改历史</h3>
-    <div class="grid full">
-      <div class="kv full"><div class="k">版本</div><div class="v">
-        <div class="timeline">
-          <div class="tli"><div class="ts">${it.created}</div><div class="msg">${it.creator} 创建本 API</div></div>
-          ${it.check?`<div class="tli gray"><div class="ts">${it.check.time}</div><div class="msg">通过规范检测</div></div>`:''}
-          ${it.sync?`<div class="tli gray"><div class="ts">${it.sync.time}</div><div class="msg">同步至 AI 数据治理平台（${it.sync.remoteId}）</div></div>`:''}
-          ${it.oa?.no?`<div class="tli gray"><div class="ts">—</div><div class="msg">填写 OA 单号：${it.oa.no}（自行在 OA 平台发起）</div></div>`:''}
-          ${it.status==='Approved'?`<div class="tli"><div class="ts">—</div><div class="msg">手动标记为「已通过」</div></div>`:''}
-          ${it.status==='Rejected'?`<div class="tli"><div class="ts">—</div><div class="msg" style="color:var(--danger)">手动标记为「已驳回」${it.oa?.reason?` · ${it.oa.reason}`:''}</div></div>`:''}
-        </div>
-      </div></div>
-    </div>
-  </div>`;
+  `;
+}
+function renderReadonlyParam(rows){
+  if(!rows || !rows.length) return '<span style="color:var(--muted)">未填写</span>';
+  return `<table class="param-tb readonly"><thead><tr>
+    <th>参数名</th><th>类型</th><th>必填</th><th>描述说明</th><th>示例</th>
+  </tr></thead><tbody>
+    ${rows.map(r=>`<tr><td>${r.name||''}</td><td>${r.type||''}</td><td>${r.required||''}</td><td>${r.desc||''}</td><td>${r.example||''}</td></tr>`).join('')}
+  </tbody></table>`;
 }
 function bindDetailActions(it){
   $('d-edit')?.addEventListener('click',()=>{ closeDrawer(); openForm(it); });
@@ -811,8 +845,9 @@ function renderForm(it, opts){
         <div class="err-msg">切换为「审批中」时必须填写 OA 流程号</div>
       </div>
       <div class="field full" id="f-oareason-w" style="${v.status==='Rejected'?'':'display:none'}">
-        <label class="label">驳回理由</label>
-        <textarea id="f-oareason-i" placeholder="（可选）记录 OA 驳回的原因，便于后续整改">${v.oa?.reason||''}</textarea>
+        <label class="label">驳回理由<span class="req" id="f-oareason-req" style="${v.status==='Rejected'?'':'display:none'}">*</span></label>
+        <textarea id="f-oareason-i" placeholder="切换为「已驳回」时必填，记录 OA 驳回原因">${v.oa?.reason||''}</textarea>
+        <div class="err-msg">切换为「已驳回」时必须填写驳回理由</div>
       </div>
     </div>
   </div>` : '';
@@ -826,12 +861,11 @@ function renderForm(it, opts){
     <div class="form-grid">
       <div class="field" id="f-agent-w">
         <label class="label">接入智能体<span class="req">*</span></label>
-        <select class="select" id="f-agent-i" ${ro}>
-          <option value="">请选择</option>
-          <option ${v.agent==='Eclaw外网版'?'selected':''}>Eclaw外网版</option>
-          <option ${v.agent==='Eclaw内网版'?'selected':''}>Eclaw内网版</option>
-        </select>
-        <div class="err-msg">请选择接入智能体</div>
+        <div>
+          ${['Eclaw外网版','Eclaw内网版'].map(a=>`<label class="check"><input type="checkbox" name="agent" value="${a}" ${v.agents?.includes(a)?'checked':''} ${ro}/> ${a}</label>`).join('')}
+        </div>
+        <div class="help-text">可多选，决定该 API 在哪些智能体下生效</div>
+        <div class="err-msg">请至少选择一个接入智能体</div>
       </div>
       <div class="field" id="f-system-w">
         <label class="label">业务系统名称<span class="req">*</span></label>
@@ -839,6 +873,7 @@ function renderForm(it, opts){
           <option value="">请选择</option>
           ${SYSTEMS.map(s=>`<option ${v.system===s?'selected':''}>${s}</option>`).join('')}
         </select>
+        <div class="help-text">来源：调用 mega 查询业务系统列表的接口</div>
         <div class="err-msg">请选择业务系统</div>
       </div>
       <div class="field" id="f-name-w">
@@ -892,15 +927,30 @@ function renderForm(it, opts){
     <h3>C. 安全合规</h3>
     <div class="form-grid">
       <div class="field" id="f-level-w">
-        <label class="label">涉及敏感数据级别<span class="req">*</span></label>
+        <label class="label">涉及数据敏感级别<span class="req">*</span></label>
         <select class="select" id="f-level-i" ${ro}>
           <option value="">请选择</option>
           ${LEVEL_TXT.map((t,i)=>`<option value="${i}" ${String(v.level)===String(i)?'selected':''}>${t}</option>`).join('')}
         </select>
-        <div class="err-msg">请选择敏感等级</div>
+        <div class="err-msg">请选择敏感级别</div>
+      </div>
+      <div class="field" id="f-levelreason-w">
+        <label class="label">敏感级别原因说明<span class="req">*</span></label>
+        <input class="input" id="f-levelreason-i" value="${v.levelReason||''}" placeholder="简述判断该敏感级别的依据" ${ro}/>
+        <div class="err-msg">请填写敏感级别原因说明</div>
+      </div>
+
+      <div class="field" id="f-optype-w">
+        <label class="label">操作类型<span class="req">*</span></label>
+        <select class="select" id="f-optype-i" ${ro}>
+          <option value="">请选择</option>
+          ${OP_TYPES.map(t=>`<option ${v.opType===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+        <div class="help-text">应根据实际业务行为声明，不能仅凭 HTTP 动词判断</div>
+        <div class="err-msg">请选择操作类型</div>
       </div>
       <div class="field">
-        <label class="label">是否已对外发布<span class="req">*</span></label>
+        <label class="label">是否已发布到互联网<span class="req">*</span></label>
         <div>${['否','是 - 易飞书','是 - 易发现移动端','是 - 小程序','是 - APP','是 - 其他'].map(s=>`<label class="check"><input type="checkbox" name="pub" value="${s}" ${v.publicTo?.includes(s)?'checked':''} ${ro}/> ${s}</label>`).join('')}</div>
       </div>
 
@@ -914,18 +964,71 @@ function renderForm(it, opts){
         <div>${A_CLASS.map(s=>`<label class="check"><input type="checkbox" name="acl" value="${s}" ${v.aClassList?.includes(s)?'checked':''} ${ro}/> ${s}</label>`).join('')}</div>
         <div class="err-msg">请至少选择一个 A 类系统</div>
       </div>
+
+      <div class="field full">
+        <label class="label">备注</label>
+        <textarea id="f-remark-i" maxlength="500" placeholder="如未接入权限的原因、业务紧急程度、安全风险说明等（≤500 字）" ${ro}>${v.remark||''}</textarea>
+      </div>
     </div>
   </div>
 
   <div class="form-section">
-    <h3>D. 备注</h3>
+    <h3>D. 出入参</h3>
     <div class="form-grid">
       <div class="field full">
-        <label class="label">备注</label>
-        <textarea id="f-remark-i" maxlength="2000" placeholder="如未接入权限的原因、业务紧急程度、安全风险说明等" ${ro}>${v.remark||''}</textarea>
+        <label class="label">请求参数</label>
+        ${renderParamTable('req', v.reqParams || [], ro)}
+        <div class="help-text">表格字段：参数名、类型、是否必填、描述说明、参数示例</div>
+      </div>
+      <div class="field full">
+        <label class="label">响应结果</label>
+        ${renderParamTable('rsp', v.rspParams || [], ro)}
+        <div class="help-text">表格字段：参数名、类型、是否必填、描述说明、参数示例</div>
       </div>
     </div>
   </div>`;
+}
+
+function renderParamTable(prefix, rows, ro){
+  const list = rows.length? rows : [];
+  const head = `<table class="param-tb"><thead><tr>
+    <th style="width:18%">参数名</th>
+    <th style="width:12%">类型</th>
+    <th style="width:10%">是否必填</th>
+    <th>描述说明</th>
+    <th style="width:22%">参数示例</th>
+    <th style="width:48px"></th>
+  </tr></thead><tbody id="${prefix}-tb">${list.map((r,i)=>renderParamRow(prefix,i,r,ro)).join('')}</tbody></table>
+  ${ro?'':`<button type="button" class="btn sm secondary" data-add="${prefix}" style="margin-top:6px">+ 添加一行</button>`}`;
+  return head;
+}
+function bindParamRowDelete(tr){
+  const del = tr.querySelector('[data-del]');
+  if(del) del.addEventListener('click', ()=>tr.remove());
+}
+function collectParams(prefix){
+  const tb = document.getElementById(prefix+'-tb');
+  if(!tb) return [];
+  return Array.from(tb.children).map(tr=>({
+    name: tr.querySelector('[data-k="name"]').value.trim(),
+    type: tr.querySelector('[data-k="type"]').value,
+    required: tr.querySelector('[data-k="required"]').value,
+    desc: tr.querySelector('[data-k="desc"]').value.trim(),
+    example: tr.querySelector('[data-k="example"]').value.trim(),
+  })).filter(r=>r.name); // 没有参数名的空行丢弃
+}
+function renderParamRow(prefix,i,r,ro){
+  const types = ['string','number','boolean','object','array'];
+  return `<tr data-prefix="${prefix}" data-idx="${i}">
+    <td><input class="input" data-k="name"  value="${r.name||''}" ${ro?'disabled':''}/></td>
+    <td><select class="select" data-k="type" ${ro?'disabled':''}>${types.map(t=>`<option ${r.type===t?'selected':''}>${t}</option>`).join('')}</select></td>
+    <td><select class="select" data-k="required" ${ro?'disabled':''}>
+        <option value="是" ${r.required==='是'?'selected':''}>是</option>
+        <option value="否" ${r.required==='否'?'selected':''}>否</option></select></td>
+    <td><input class="input" data-k="desc"  value="${r.desc||''}" ${ro?'disabled':''}/></td>
+    <td><input class="input" data-k="example" value="${r.example||''}" ${ro?'disabled':''}/></td>
+    <td>${ro?'':`<button type="button" class="btn sm danger" data-del="1">删除</button>`}</td>
+  </tr>`;
 }
 function yesNoField(key,label,v,ro){
   const sel = v[key];
@@ -965,8 +1068,22 @@ function bindFormActions(it, opts){
       $('f-oano-w').style.display = (s==='InApproval' || s==='Approved' || s==='Rejected') ? '' : 'none';
       $('f-oano-req').style.display = (s==='InApproval') ? '' : 'none';
       $('f-oareason-w').style.display = (s==='Rejected') ? '' : 'none';
+      const req = document.getElementById('f-oareason-req'); if(req) req.style.display = (s==='Rejected') ? '' : 'none';
     });
   }
+
+  // 出入参表格：添加 / 删除行
+  document.querySelectorAll('[data-add]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const prefix = btn.dataset.add;
+      const tb = document.getElementById(prefix+'-tb');
+      const i = tb.children.length;
+      const tr = el(renderParamRow(prefix,i,{type:'string',required:'否'},false));
+      tb.appendChild(tr);
+      bindParamRowDelete(tr);
+    });
+  });
+  document.querySelectorAll('[data-prefix]').forEach(bindParamRowDelete);
 
   // 仅在草稿态/新建态做以下两个校验
   if(!limited){
@@ -1001,6 +1118,10 @@ function save(it,asDraft,opts){
       $('f-oano-w').classList.add('error');
       toast('切换为「审批中」时必须填写 OA 流程号'); return;
     } else $('f-oano-w').classList.remove('error');
+    if(newStatus==='Rejected' && !newOaReason){
+      $('f-oareason-w').classList.add('error');
+      toast('切换为「已驳回」时必须填写驳回理由'); return;
+    } else $('f-oareason-w').classList.remove('error');
 
     // 三个基础字段必填校验
     const name = get('f-name-i').value.trim(),
@@ -1026,7 +1147,7 @@ function save(it,asDraft,opts){
     id: it?.id ?? (Math.max(...state.data.map(x=>x.id))+1),
     name: get('f-name-i').value.trim(),
     system: get('f-system-i').value,
-    agent: get('f-agent-i').value,
+    agents: checked('agent'),
     desc: get('f-desc-i').value.trim(),
     path: get('f-path-i').value.trim(),
     methods: checked('m'),
@@ -1034,12 +1155,16 @@ function save(it,asDraft,opts){
     tps: Number(get('f-tps-i').value),
     routeRules: (()=>{ try{ return JSON.parse(get('f-rules-i').value||'[]'); }catch{ return []; }})(),
     level: Number(get('f-level-i').value),
+    levelReason: get('f-levelreason-i').value.trim(),
+    opType: get('f-optype-i').value,
     publicTo: checked('pub'),
     acctoken: radio('acctoken'), acctokenReason: get('f-acctoken-r').value,
     apiPerm: radio('apiPerm'),   apiPermReason:  get('f-apiPerm-r').value,
     dataPerm: radio('dataPerm'), dataPermReason: get('f-dataPerm-r').value,
     aClass: radio('aClass'),     aClassList: checked('acl'),
     remark: get('f-remark-i').value,
+    reqParams: collectParams('req'),
+    rspParams: collectParams('rsp'),
     creator: it?.creator || state.currentUser,
     created: it?.created || NOW,
     status: it?.status || 'Draft',
@@ -1056,6 +1181,10 @@ function save(it,asDraft,opts){
       $('f-oano-w').classList.add('error');
       toast('切换为「审批中」时必须填写 OA 流程号'); return;
     } else $('f-oano-w').classList.remove('error');
+    if(newStatus==='Rejected' && !(get('f-oareason-i')?.value.trim())){
+      $('f-oareason-w').classList.add('error');
+      toast('切换为「已驳回」时必须填写驳回理由'); return;
+    } else $('f-oareason-w').classList.remove('error');
     data.status = newStatus;
     const oaNo = get('f-oano-i')?.value.trim();
     const oaReason = get('f-oareason-i')?.value.trim();
@@ -1063,9 +1192,10 @@ function save(it,asDraft,opts){
   }
 
   if(!asDraft){
-    const required = ['agent','system','name','desc','path','upstream'];
+    if(!data.agents.length){ $('f-agent-w').classList.add('error'); toast('请至少选择一个接入智能体'); return; } else $('f-agent-w').classList.remove('error');
+    const required = ['system','name','desc','path','upstream'];
     for(const k of required){
-      const w={agent:'f-agent-w',system:'f-system-w',name:'f-name-w',desc:'f-desc-w',path:'f-path-w',upstream:'f-up-w'}[k];
+      const w={system:'f-system-w',name:'f-name-w',desc:'f-desc-w',path:'f-path-w',upstream:'f-up-w'}[k];
       if(!data[k]){
         document.getElementById(w).classList.add('error');
         toast('请补全必填字段'); return;
@@ -1073,7 +1203,9 @@ function save(it,asDraft,opts){
     }
     if(!data.methods.length){ $('f-methods-w').classList.add('error'); toast('请至少选择一个 Method'); return; } else $('f-methods-w').classList.remove('error');
     if(!data.tps || data.tps%4!==0){ $('f-tps-w').classList.add('error'); toast('TPS 必须是 4 的倍数'); return; } else $('f-tps-w').classList.remove('error');
-    if(isNaN(data.level)){ $('f-level-w').classList.add('error'); toast('请选择敏感等级'); return; } else $('f-level-w').classList.remove('error');
+    if(isNaN(data.level)){ $('f-level-w').classList.add('error'); toast('请选择敏感级别'); return; } else $('f-level-w').classList.remove('error');
+    if(!data.levelReason){ $('f-levelreason-w').classList.add('error'); toast('请填写敏感级别原因说明'); return; } else $('f-levelreason-w').classList.remove('error');
+    if(!data.opType){ $('f-optype-w').classList.add('error'); toast('请选择操作类型'); return; } else $('f-optype-w').classList.remove('error');
     if(data.aClass==='是' && !data.aClassList.length){ $('f-aclist-w').classList.add('error'); toast('请选择 A 类系统'); return; } else $('f-aclist-w').classList.remove('error');
   }
 
@@ -1085,7 +1217,7 @@ function save(it,asDraft,opts){
 
 /* ============ 单条导出 ============ */
 function exportSingle(it){
-  toast(`已下载：API登记单_${it.system}_${it.name}_20260429.xlsx（演示）`);
+  toast(`已下载：Ework开通内网API_${it.system}_${it.name}.xlsx（演示）`);
 }
 
 /* ============ 启动 ============ */
